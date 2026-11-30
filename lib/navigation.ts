@@ -1,6 +1,5 @@
 import type { LucideIcon } from "lucide-react";
 import {
-    Baby,
     Boxes,
     ChartColumn,
     Dna,
@@ -10,7 +9,6 @@ import {
     LayoutDashboard,
     ListTree,
     Package,
-    Tag,
     Receipt,
     Shapes,
     ShoppingCart,
@@ -193,6 +191,17 @@ export const navigation: NavGroup[] = [
                 label: "Laporan",
                 href: "/reports",
                 icon: ChartColumn,
+                status: "available",
+            },
+        ],
+    },
+    {
+        label: "Pengaturan",
+        items: [
+            {
+                label: "Pengguna",
+                href: "/settings/users",
+                icon: Users,
                 status: "available",
             },
         ],

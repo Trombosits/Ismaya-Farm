@@ -4,11 +4,18 @@ import { useEffect, useState } from "react";
 import { Menu } from "lucide-react";
 
 import { cn } from "@/lib/cn";
+import type { SessionUser } from "@/lib/auth/types";
 
 import { Logo } from "./logo";
 import { Sidebar } from "./sidebar";
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({
+  user,
+  children,
+}: {
+  user: SessionUser;
+  children: React.ReactNode;
+}) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
@@ -53,7 +60,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </header>
 
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 border-r border-border lg:block">
-        <Sidebar />
+        <Sidebar user={user} />
       </aside>
 
       <div
@@ -75,7 +82,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             mobileOpen ? "translate-x-0" : "-translate-x-full",
           )}
         >
-          <Sidebar onNavigate={() => setMobileOpen(false)} />
+          <Sidebar user={user} onNavigate={() => setMobileOpen(false)} />
         </aside>
       </div>
 

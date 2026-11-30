@@ -1,12 +1,15 @@
+import type { SessionUser } from "@/lib/auth/types";
+
 import { Logo } from "./logo";
 import { SidebarNav } from "./sidebar-nav";
 import { UserMenu } from "./user-menu";
 
 interface SidebarProps {
+  user: SessionUser;
   onNavigate?: () => void;
 }
 
-export function Sidebar({ onNavigate }: SidebarProps) {
+export function Sidebar({ user, onNavigate }: SidebarProps) {
   return (
     <div className="flex h-full flex-col bg-surface">
       <div className="flex h-14 shrink-0 items-center border-b border-border bg-brand-900 px-3.5">
@@ -35,14 +38,14 @@ export function Sidebar({ onNavigate }: SidebarProps) {
           className="absolute inset-0 bg-cover bg-[120%_0%] opacity-20 bg-no-repeat"
           style={{
             backgroundImage: "url('/images/domba.png')",
-            backgroundSize: "60%"
+            backgroundSize: "60%",
           }}
         />
 
         <div className="absolute inset-0 bg-bg-brand-900" />
 
         <div className="relative">
-          <UserMenu />
+          <UserMenu user={user} />
         </div>
       </div>
     </div>
