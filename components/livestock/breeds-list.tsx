@@ -7,7 +7,8 @@ import { Plus, SearchX } from "lucide-react";
 import { BreedFormDialog } from "@/components/livestock/breed-form-dialog";
 import { Button } from "@/components/ui/button";
 import { ExportButton } from "@/components/ui/export-button";
-import { type CsvColumn } from "@/lib/export/csv";
+import { ImportButton } from "@/components/import/import-button";
+import { downloadCsv, type CsvColumn } from "@/lib/export/csv";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
@@ -18,6 +19,13 @@ import { Select } from "@/components/ui/select";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { TableToolbar, TableToolbarGroup } from "@/components/ui/table-toolbar";
 import { deleteBreed } from "@/lib/actions/breeds";
+import { importBreeds } from "@/lib/actions/import";
+import {
+  EMPTY_LOOKUPS,
+  mapBreedRows,
+  summarize,
+  type ImportLookups,
+} from "@/lib/import/schemas";
 import { formatDate } from "@/lib/livestock";
 import type { BreedRow, SpeciesRow } from "@/lib/supabase/types";
 
@@ -45,6 +53,30 @@ export function BreedsList({
     for (const entry of species) map.set(entry.id, entry.name);
     return map;
   }, [species]);
+
+  const speciesCodeById = useMemo(() => {
+    const map = new Map<number, string>();
+    for (const entry of species) map.set(entry.id, entry.code);
+    return map;
+  }, [species]);
+
+  const importLookups = useMemo<ImportLookups>(
+    () => ({
+      ...EMPTY_LOOKUPS,
+      species: species.map((entry) => ({
+        code: entry.code,
+        name: entry.name,
+      })),
+      breeds: breeds
+        .map((breed) => ({
+          speciesCode: speciesCodeById.get(breed.species_id) ?? "",
+          code: breed.code,
+          name: breed.name,
+        }))
+        .filter((breed) => breed.speciesCode !== ""),
+    }),
+    [species, breeds, speciesCodeById],
+  );
 
   const normalized = query.trim().toLowerCase();
   const filtered = breeds.filter((breed) => {
@@ -85,6 +117,10 @@ export function BreedsList({
 
   const exportColumns: CsvColumn<(typeof breeds)[number]>[] = [
     {
+      header: "Kode Jenis Ternak",
+      value: (breed) => speciesCodeById.get(breed.species_id) ?? "",
+    },
+    {
       header: "Jenis Ternak",
       value: (breed) => speciesNameById.get(breed.species_id) ?? "",
     },
@@ -104,6 +140,19 @@ export function BreedsList({
               columns={exportColumns}
               rows={breeds}
               className="w-full sm:w-auto"
+            />
+            <ImportButton
+              title="Import Ras Ternak"
+              description="Unggah CSV dengan format yang sama seperti Export."
+              templateFilename="ras-ternak.csv"
+              onDownloadTemplate={() =>
+                downloadCsv("ras-ternak.csv", exportColumns, [])
+              }
+              requiredHeaders={["kode_jenis_ternak", "kode", "nama"]}
+              validate={(rows) =>
+                summarize(rows, mapBreedRows(rows, importLookups))
+              }
+              importRows={importBreeds}
             />
             <Button onClick={() => setAddOpen(true)} className="w-full sm:w-auto">
               <Plus aria-hidden className="size-4" />

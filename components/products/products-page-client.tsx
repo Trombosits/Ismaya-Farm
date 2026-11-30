@@ -8,11 +8,12 @@ import {
   TableStatePreview,
   type TableViewState,
 } from "@/components/livestock/table-state-preview";
+import { ImportButton } from "@/components/import/import-button";
 import { ProductFormDialog } from "@/components/products/product-form-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ExportButton } from "@/components/ui/export-button";
-import { type CsvColumn } from "@/lib/export/csv";
+import { downloadCsv, type CsvColumn } from "@/lib/export/csv";
 import { DataSectionHeading } from "@/components/ui/data-section-heading";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/ui/page-header";
@@ -25,6 +26,13 @@ import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { TableStatePanel } from "@/components/ui/table-state-panel";
 import { TableToolbar, TableToolbarGroup } from "@/components/ui/table-toolbar";
 import { deleteProduct } from "@/lib/actions/products";
+import { importProducts } from "@/lib/actions/import";
+import {
+  EMPTY_LOOKUPS,
+  mapProductRows,
+  summarize,
+  type ImportLookups,
+} from "@/lib/import/schemas";
 import { formatCurrency } from "@/lib/format";
 import type { Product, ProductCategory } from "@/lib/products";
 
@@ -54,6 +62,20 @@ export function ProductsPageClient({
     for (const category of categories) map.set(category.id, category.name);
     return map;
   }, [categories]);
+
+  const importLookups = useMemo<ImportLookups>(
+    () => ({
+      ...EMPTY_LOOKUPS,
+      productCategories: categories.map((category) => ({
+        name: category.name,
+      })),
+      products: products.map((product) => ({
+        sku: product.sku || null,
+        name: product.name,
+      })),
+    }),
+    [categories, products],
+  );
 
   const normalized = query.trim().toLowerCase();
   const isFiltered =
@@ -124,6 +146,26 @@ export function ProductsPageClient({
               columns={exportColumns}
               rows={products}
               className="w-full sm:w-auto"
+            />
+            <ImportButton
+              title="Import Produk"
+              description="Unggah CSV dengan format yang sama seperti Export."
+              templateFilename="produk.csv"
+              onDownloadTemplate={() =>
+                downloadCsv("produk.csv", exportColumns, [])
+              }
+              requiredHeaders={[
+                "kategori",
+                "sku",
+                "nama",
+                "satuan",
+                "harga_jual",
+                "status_aktif",
+              ]}
+              validate={(rows) =>
+                summarize(rows, mapProductRows(rows, importLookups))
+              }
+              importRows={importProducts}
             />
             <Button onClick={() => setAddOpen(true)} className="w-full sm:w-auto">
               <Plus aria-hidden className="size-4" />

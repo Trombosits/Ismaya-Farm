@@ -8,7 +8,8 @@ import { SpeciesFormDialog } from "@/components/livestock/species-form-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ExportButton } from "@/components/ui/export-button";
-import { type CsvColumn } from "@/lib/export/csv";
+import { ImportButton } from "@/components/import/import-button";
+import { downloadCsv, type CsvColumn } from "@/lib/export/csv";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
@@ -18,6 +19,12 @@ import { SearchInput } from "@/components/ui/search-input";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { TableToolbar, TableToolbarGroup } from "@/components/ui/table-toolbar";
 import { deleteSpecies } from "@/lib/actions/species";
+import { importSpecies } from "@/lib/actions/import";
+import {
+  EMPTY_LOOKUPS,
+  mapSpeciesRows,
+  summarize,
+} from "@/lib/import/schemas";
 import {
   REPRODUCTION_TYPE_BADGE,
   REPRODUCTION_TYPE_LABEL,
@@ -80,6 +87,14 @@ export function SpeciesList({ species }: { species: SpeciesRow[] }) {
     },
   ];
 
+  const importLookups = {
+    ...EMPTY_LOOKUPS,
+    species: species.map((entry) => ({
+      code: entry.code,
+      name: entry.name,
+    })),
+  };
+
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
@@ -92,6 +107,19 @@ export function SpeciesList({ species }: { species: SpeciesRow[] }) {
               columns={exportColumns}
               rows={species}
               className="w-full sm:w-auto"
+            />
+            <ImportButton
+              title="Import Jenis Ternak"
+              description="Unggah CSV dengan format yang sama seperti Export."
+              templateFilename="jenis-ternak.csv"
+              onDownloadTemplate={() =>
+                downloadCsv("jenis-ternak.csv", exportColumns, [])
+              }
+              requiredHeaders={["kode", "nama", "reproduksi"]}
+              validate={(rows) =>
+                summarize(rows, mapSpeciesRows(rows, importLookups))
+              }
+              importRows={importSpecies}
             />
             <Button onClick={() => setAddOpen(true)} className="w-full sm:w-auto">
               <Plus aria-hidden className="size-4" />

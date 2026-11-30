@@ -12,7 +12,8 @@ import { ProductCategoryFormDialog } from "@/components/products/product-categor
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ExportButton } from "@/components/ui/export-button";
-import { type CsvColumn } from "@/lib/export/csv";
+import { ImportButton } from "@/components/import/import-button";
+import { downloadCsv, type CsvColumn } from "@/lib/export/csv";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
@@ -22,6 +23,12 @@ import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { TableStatePanel } from "@/components/ui/table-state-panel";
 import { TableToolbar, TableToolbarGroup } from "@/components/ui/table-toolbar";
 import { deleteProductCategory } from "@/lib/actions/product-categories";
+import { importProductCategories } from "@/lib/actions/import";
+import {
+  EMPTY_LOOKUPS,
+  mapProductCategoryRows,
+  summarize,
+} from "@/lib/import/schemas";
 import type { ProductCategory } from "@/lib/products";
 
 const PAGE_SIZE = 10;
@@ -77,6 +84,13 @@ export function ProductCategoriesPageClient({
     },
   ];
 
+  const importLookups = {
+    ...EMPTY_LOOKUPS,
+    productCategories: categories.map((category) => ({
+      name: category.name,
+    })),
+  };
+
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
@@ -89,6 +103,22 @@ export function ProductCategoriesPageClient({
               columns={exportColumns}
               rows={categories}
               className="w-full sm:w-auto"
+            />
+            <ImportButton
+              title="Import Kategori Produk"
+              description="Unggah CSV dengan format yang sama seperti Export."
+              templateFilename="kategori-produk.csv"
+              onDownloadTemplate={() =>
+                downloadCsv("kategori-produk.csv", exportColumns, [])
+              }
+              requiredHeaders={["nama", "status_aktif"]}
+              validate={(rows) =>
+                summarize(
+                  rows,
+                  mapProductCategoryRows(rows, importLookups),
+                )
+              }
+              importRows={importProductCategories}
             />
             <Button onClick={() => setAddOpen(true)} className="w-full sm:w-auto">
               <Plus aria-hidden className="size-4" />

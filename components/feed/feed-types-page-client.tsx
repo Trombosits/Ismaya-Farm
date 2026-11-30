@@ -12,7 +12,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ExportButton } from "@/components/ui/export-button";
-import { type CsvColumn } from "@/lib/export/csv";
+import { ImportButton } from "@/components/import/import-button";
+import { downloadCsv, type CsvColumn } from "@/lib/export/csv";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
@@ -22,6 +23,12 @@ import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { TableStatePanel } from "@/components/ui/table-state-panel";
 import { TableToolbar, TableToolbarGroup } from "@/components/ui/table-toolbar";
 import { deleteFeedType } from "@/lib/actions/feed";
+import { importFeedTypes } from "@/lib/actions/import";
+import {
+  EMPTY_LOOKUPS,
+  mapFeedTypeRows,
+  summarize,
+} from "@/lib/import/schemas";
 import type { FeedType } from "@/lib/feed";
 import { formatNumber } from "@/lib/format";
 
@@ -77,6 +84,11 @@ export function FeedTypesPageClient({ feedTypes }: { feedTypes: FeedType[] }) {
     },
   ];
 
+  const importLookups = {
+    ...EMPTY_LOOKUPS,
+    feedTypes: feedTypes.map((feed) => ({ name: feed.name })),
+  };
+
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
@@ -89,6 +101,24 @@ export function FeedTypesPageClient({ feedTypes }: { feedTypes: FeedType[] }) {
               columns={exportColumns}
               rows={feedTypes}
               className="w-full sm:w-auto"
+            />
+            <ImportButton
+              title="Import Jenis Pakan"
+              description="Unggah CSV dengan format yang sama seperti Export."
+              templateFilename="jenis-pakan.csv"
+              onDownloadTemplate={() =>
+                downloadCsv("jenis-pakan.csv", exportColumns, [])
+              }
+              requiredHeaders={[
+                "nama",
+                "satuan",
+                "minimum_stok",
+                "status_aktif",
+              ]}
+              validate={(rows) =>
+                summarize(rows, mapFeedTypeRows(rows, importLookups))
+              }
+              importRows={importFeedTypes}
             />
             <Button onClick={() => setAddOpen(true)} className="w-full sm:w-auto">
               <Plus aria-hidden className="size-4" />

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
 
+import { ImportButton } from "@/components/import/import-button";
 import { BatchFormDialog } from "@/components/livestock/batch-form-dialog";
 import { BatchList } from "@/components/livestock/batch-list";
 import { BulkAddDialog } from "@/components/livestock/bulk-add-dialog";
@@ -10,7 +11,7 @@ import { IndividualList } from "@/components/livestock/individual-list";
 import { LivestockFormDialog } from "@/components/livestock/livestock-form-dialog";
 import { Button } from "@/components/ui/button";
 import { ExportButton } from "@/components/ui/export-button";
-import { type CsvColumn } from "@/lib/export/csv";
+import { downloadCsv, type CsvColumn } from "@/lib/export/csv";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/ui/page-header";
 import { Tabs } from "@/components/ui/tabs";
@@ -23,6 +24,17 @@ import {
   type LivestockSpecies,
 } from "@/lib/livestock";
 import type { LivestockBatch } from "@/lib/livestock-batches";
+import {
+  importLivestock,
+  importLivestockBatches,
+} from "@/lib/actions/import";
+import {
+  EMPTY_LOOKUPS,
+  mapBatchRows,
+  mapLivestockRows,
+  summarize,
+  type ImportLookups,
+} from "@/lib/import/schemas";
 
 type DataTab = "individu" | "batch";
 
@@ -62,18 +74,57 @@ export function LivestockPageClient({
   const speciesNameById = new Map(
     speciesList.map((entry) => [String(entry.id), entry.name]),
   );
+  const speciesCodeById = new Map(
+    speciesList.map((entry) => [String(entry.id), entry.code]),
+  );
   const breedNameById = new Map(
     breedList.map((entry) => [String(entry.id), entry.name]),
+  );
+  const breedCodeById = new Map(
+    breedList.map((entry) => [String(entry.id), entry.code ?? ""]),
   );
   const animalById = new Map(
     livestockList.map((animal) => [String(animal.id), animal]),
   );
 
+  const importLookups: ImportLookups = {
+    ...EMPTY_LOOKUPS,
+    species: speciesList.map((entry) => ({
+      code: entry.code,
+      name: entry.name,
+    })),
+    breeds: breedList
+      .map((breed) => ({
+        speciesCode: speciesCodeById.get(String(breed.species_id)) ?? "",
+        code: breed.code,
+        name: breed.name,
+      }))
+      .filter((breed) => breed.speciesCode !== ""),
+    livestock: livestockList.map((animal) => ({
+      tag_code: animal.tag_code,
+      sex: animal.sex,
+    })),
+    batches: batchList.map((batch) => ({
+      batch_code: batch.batch_code,
+    })),
+  };
+
   const individualColumns: CsvColumn<(typeof livestockList)[number]>[] = [
     { header: "Tag Code", value: (animal) => animal.tag_code },
     {
+      header: "Kode Jenis Ternak",
+      value: (animal) => speciesCodeById.get(String(animal.species_id)) ?? "",
+    },
+    {
       header: "Jenis Ternak",
       value: (animal) => speciesNameById.get(String(animal.species_id)) ?? "",
+    },
+    {
+      header: "Kode Ras",
+      value: (animal) =>
+        animal.breed_id === null
+          ? ""
+          : (breedCodeById.get(String(animal.breed_id)) ?? ""),
     },
     {
       header: "Ras",
@@ -90,7 +141,10 @@ export function LivestockPageClient({
     },
     {
       header: "Cara Perolehan",
-      value: (animal) => formatAcquisitionType(animal.acquisition_type),
+      value: (animal) =>
+        animal.acquisition_type
+          ? formatAcquisitionType(animal.acquisition_type)
+          : "",
     },
     { header: "Status", value: (animal) => STATUS_LABEL[animal.status] },
     {
@@ -113,8 +167,19 @@ export function LivestockPageClient({
   const batchColumns: CsvColumn<(typeof batchList)[number]>[] = [
     { header: "Kode Batch", value: (batch) => batch.batch_code },
     {
+      header: "Kode Jenis Ternak",
+      value: (batch) => speciesCodeById.get(String(batch.species_id)) ?? "",
+    },
+    {
       header: "Jenis Ternak",
       value: (batch) => speciesNameById.get(String(batch.species_id)) ?? "",
+    },
+    {
+      header: "Kode Ras",
+      value: (batch) =>
+        batch.breed_id === null
+          ? ""
+          : (breedCodeById.get(String(batch.breed_id)) ?? ""),
     },
     {
       header: "Ras",
@@ -127,7 +192,10 @@ export function LivestockPageClient({
     { header: "Tanggal Perolehan", value: (batch) => batch.acquisition_date },
     {
       header: "Cara Perolehan",
-      value: (batch) => formatAcquisitionType(batch.acquisition_type),
+      value: (batch) =>
+        batch.acquisition_type
+          ? formatAcquisitionType(batch.acquisition_type)
+          : "",
     },
     { header: "Status", value: (batch) => STATUS_LABEL[batch.status] },
     { header: "Catatan", value: (batch) => batch.notes ?? "" },
@@ -146,6 +214,23 @@ export function LivestockPageClient({
                 columns={individualColumns}
                 rows={livestockList}
                 className="w-full sm:w-auto"
+              />
+              <ImportButton
+                title="Import Data Ternak"
+                description="Unggah CSV dengan format yang sama seperti Export."
+                templateFilename="data-ternak.csv"
+                onDownloadTemplate={() =>
+                  downloadCsv("data-ternak.csv", individualColumns, [])
+                }
+                requiredHeaders={[
+                  "tag_code",
+                  "kode_jenis_ternak",
+                  "jenis_kelamin",
+                ]}
+                validate={(rows) =>
+                  summarize(rows, mapLivestockRows(rows, importLookups))
+                }
+                importRows={importLivestock}
               />
               <Button
                 variant="secondary"
@@ -170,6 +255,25 @@ export function LivestockPageClient({
                 columns={batchColumns}
                 rows={batchList}
                 className="w-full sm:w-auto"
+              />
+              <ImportButton
+                title="Import Batch Ternak"
+                description="Unggah CSV dengan format yang sama seperti Export."
+                templateFilename="batch-ternak.csv"
+                onDownloadTemplate={() =>
+                  downloadCsv("batch-ternak.csv", batchColumns, [])
+                }
+                requiredHeaders={[
+                  "kode_batch",
+                  "kode_jenis_ternak",
+                  "jumlah",
+                  "tanggal_perolehan",
+                  "cara_perolehan",
+                ]}
+                validate={(rows) =>
+                  summarize(rows, mapBatchRows(rows, importLookups))
+                }
+                importRows={importLivestockBatches}
               />
               <Button
                 className="w-full sm:w-auto"
