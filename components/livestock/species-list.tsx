@@ -7,6 +7,8 @@ import { Plus, SearchX } from "lucide-react";
 import { SpeciesFormDialog } from "@/components/livestock/species-form-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ExportButton } from "@/components/ui/export-button";
+import { type CsvColumn } from "@/lib/export/csv";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
@@ -66,16 +68,36 @@ export function SpeciesList({ species }: { species: SpeciesRow[] }) {
     });
   }
 
+  const exportColumns: CsvColumn<(typeof species)[number]>[] = [
+    { header: "Kode", value: (entry) => entry.code },
+    { header: "Nama", value: (entry) => entry.name },
+    {
+      header: "Reproduksi",
+      value: (entry) =>
+        entry.reproduction_types
+          ? (REPRODUCTION_TYPE_LABEL[entry.reproduction_types] ?? "")
+          : "",
+    },
+  ];
+
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Jenis Ternak"
         description="Master data jenis ternak sebagai acuan klasifikasi ras dan data ternak."
         actions={
-          <Button onClick={() => setAddOpen(true)} className="w-full sm:w-auto">
-            <Plus aria-hidden className="size-4" />
-            Tambah Jenis Ternak
-          </Button>
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+            <ExportButton
+              filename="jenis-ternak.csv"
+              columns={exportColumns}
+              rows={species}
+              className="w-full sm:w-auto"
+            />
+            <Button onClick={() => setAddOpen(true)} className="w-full sm:w-auto">
+              <Plus aria-hidden className="size-4" />
+              Tambah Jenis Ternak
+            </Button>
+          </div>
         }
       />
 

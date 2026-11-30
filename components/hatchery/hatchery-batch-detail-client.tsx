@@ -10,6 +10,8 @@ import { HatcheryBatchFormDialog } from "@/components/hatchery/hatchery-batch-fo
 import { ResultFormDialog } from "@/components/hatchery/result-form-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ExportMenu } from "@/components/ui/export-menu";
+import { downloadCsv, type CsvColumn } from "@/lib/export/csv";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   DescriptionItem,
@@ -231,6 +233,25 @@ export function HatcheryBatchDetailClient({
   //   const candlingRecords = getCandlingByBatch(batch.id);
   //   const results = getResultsByBatch(batch.id);
 
+  const resultColumns: CsvColumn<HatcheryResult>[] = [
+    { header: "Kode Batch", value: () => batch.batch_code },
+    { header: "Tanggal Menetas", value: (result) => result.hatch_date },
+    { header: "Menetas", value: (result) => result.hatched_count },
+    { header: "Gagal", value: (result) => result.failed_count },
+    { header: "Survival", value: (result) => result.survival_count },
+    { header: "Catatan", value: (result) => result.notes ?? "" },
+  ];
+
+  const candlingColumns: CsvColumn<HatcheryCandlingRecord>[] = [
+    { header: "Kode Batch", value: () => batch.batch_code },
+    { header: "Tanggal Candling", value: (record) => record.candling_date },
+    { header: "Umur (hari)", value: (record) => record.age_days ?? "" },
+    { header: "Fertile", value: (record) => record.fertile_count },
+    { header: "Infertile", value: (record) => record.infertile_count },
+    { header: "Embrio Mati", value: (record) => record.dead_embryo_count },
+    { header: "Catatan", value: (record) => record.notes ?? "" },
+  ];
+
   return (
     <div className="flex flex-col gap-5">
       <Link
@@ -253,6 +274,28 @@ export function HatcheryBatchDetailClient({
         }
         actions={
           <div className="flex w-full items-center gap-2 sm:w-auto">
+            <ExportMenu
+              options={[
+                {
+                  label: "Hasil Penetasan",
+                  onExport: () =>
+                    downloadCsv(
+                      "hasil-penetasan.csv",
+                      resultColumns,
+                      results,
+                    ),
+                },
+                {
+                  label: "Candling",
+                  onExport: () =>
+                    downloadCsv(
+                      "candling.csv",
+                      candlingColumns,
+                      candlingRecords,
+                    ),
+                },
+              ]}
+            />
             <Button
               variant="secondary"
               className="flex-1 sm:flex-none"

@@ -10,6 +10,7 @@ import {
   ReportSection,
   ReportStatePanel,
 } from "@/components/reports/report-ui";
+import { downloadCsv, type CsvColumn } from "@/lib/export/csv";
 import {
   TableStatePreview,
   type TableViewState,
@@ -97,11 +98,44 @@ export function ReproductionReportClient({
     value: entry.count,
   }));
 
+  const exportColumns: CsvColumn<(typeof records)[number]>[] = [
+    { header: "Tanggal Kawin", value: (record) => record.mating_date ?? "" },
+    {
+      header: "Betina",
+      value: (record) =>
+        animalById.get(String(record.female_livestock_id))?.tag_code ?? "",
+    },
+    {
+      header: "Jantan",
+      value: (record) =>
+        record.male_livestock_id
+          ? (animalById.get(String(record.male_livestock_id))?.tag_code ?? "")
+          : "",
+    },
+    {
+      header: "Tanggal Kebuntingan",
+      value: (record) => record.pregnancy_date ?? "",
+    },
+    {
+      header: "Perkiraan Lahir",
+      value: (record) => record.expected_birth_date ?? "",
+    },
+    { header: "Lahir Aktual", value: (record) => record.actual_birth_date ?? "" },
+    {
+      header: "Status",
+      value: (record) => (record.status ? statusLabel(record.status) : ""),
+    },
+    { header: "Catatan", value: (record) => record.notes ?? "" },
+  ];
+
   return (
     <div className="flex flex-col gap-5">
       <ReportHeader
         title="Perkawinan & Kehamilan"
         description="Aktivitas perkawinan, status kebuntingan, dan kelahiran ternak."
+        onExport={() =>
+          downloadCsv("perkawinan.csv", exportColumns, records)
+        }
       />
 
       <ReportFilters>

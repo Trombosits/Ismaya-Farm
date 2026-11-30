@@ -14,6 +14,8 @@ import {
 } from "@/components/reproduction/reproduction-form-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ExportButton } from "@/components/ui/export-button";
+import { type CsvColumn } from "@/lib/export/csv";
 import { DataSectionHeading } from "@/components/ui/data-section-heading";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/ui/page-header";
@@ -143,16 +145,47 @@ export default function ReproductionClient({
     router.refresh();
   }
 
+  const exportColumns: CsvColumn<(typeof records)[number]>[] = [
+    { header: "Tanggal Kawin", value: (entry) => entry.record.mating_date },
+    { header: "Betina", value: (entry) => entry.female?.tag_code ?? "" },
+    { header: "Jantan", value: (entry) => entry.male?.tag_code ?? "" },
+    {
+      header: "Tanggal Kebuntingan",
+      value: (entry) => entry.record.pregnancy_date ?? "",
+    },
+    {
+      header: "Perkiraan Lahir",
+      value: (entry) => entry.record.expected_birth_date ?? "",
+    },
+    {
+      header: "Lahir Aktual",
+      value: (entry) => entry.record.actual_birth_date ?? "",
+    },
+    {
+      header: "Status",
+      value: (entry) => REPRODUCTION_STATUS_LABEL[entry.record.status],
+    },
+    { header: "Catatan", value: (entry) => entry.record.notes ?? "" },
+  ];
+
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Perkawinan"
         description="Catatan perkawinan ternak beserta status kebuntingan dan kelahirannya."
         actions={
-          <Button onClick={() => setAddOpen(true)} className="w-full sm:w-auto">
-            <Plus aria-hidden className="size-4" />
-            Tambah Perkawinan
-          </Button>
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+            <ExportButton
+              filename="perkawinan.csv"
+              columns={exportColumns}
+              rows={records}
+              className="w-full sm:w-auto"
+            />
+            <Button onClick={() => setAddOpen(true)} className="w-full sm:w-auto">
+              <Plus aria-hidden className="size-4" />
+              Tambah Perkawinan
+            </Button>
+          </div>
         }
       />
 

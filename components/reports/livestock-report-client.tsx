@@ -10,6 +10,7 @@ import {
   ReportSection,
   ReportStatePanel,
 } from "@/components/reports/report-ui";
+import { downloadCsv, type CsvColumn } from "@/lib/export/csv";
 import {
   TableStatePreview,
   type TableViewState,
@@ -105,11 +106,33 @@ export function LivestockReportClient({ livestock, species, breeds }: Props) {
     value: entry.count,
   }));
 
+  const exportColumns: CsvColumn<(typeof rows)[number]>[] = [
+    { header: "Tag Code", value: (animal) => animal.tag_code },
+    {
+      header: "Jenis Ternak",
+      value: (animal) => speciesName(animal.species_id),
+    },
+    { header: "Ras", value: (animal) => breedName(animal.breed_id) },
+    { header: "Jenis Kelamin", value: (animal) => SEX_LABEL[animal.sex] },
+    { header: "Tanggal Lahir", value: (animal) => animal.birth_date ?? "" },
+    { header: "Umur", value: (animal) => formatAge(animal.birth_date) },
+    {
+      header: "Tanggal Perolehan",
+      value: (animal) => animal.acquisition_date ?? "",
+    },
+    {
+      header: "Tipe Perolehan",
+      value: (animal) => formatAcquisitionType(animal.acquisition_type),
+    },
+    { header: "Status", value: (animal) => statusLabel(animal.status) },
+  ];
+
   return (
     <div className="flex flex-col gap-5">
       <ReportHeader
         title="Data Ternak"
         description="Laporan rincian registri ternak individual beserta status dan tipe perolehannya."
+        onExport={() => downloadCsv("data-ternak.csv", exportColumns, rows)}
       />
 
       <ReportFilters>

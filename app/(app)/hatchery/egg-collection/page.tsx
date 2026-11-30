@@ -9,6 +9,8 @@ import {
   type TableViewState,
 } from "@/components/livestock/table-state-preview";
 import { Button } from "@/components/ui/button";
+import { ExportButton } from "@/components/ui/export-button";
+import { type CsvColumn } from "@/lib/export/csv";
 import { DataSectionHeading } from "@/components/ui/data-section-heading";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/ui/page-header";
@@ -175,16 +177,34 @@ export default function EggCollectionPage() {
     }
   }
 
+  const exportColumns: CsvColumn<(typeof records)[number]>[] = [
+    { header: "Tanggal", value: (record) => record.collection_date },
+    {
+      header: "Jenis Ternak",
+      value: (record) => getSpeciesLabel(record.species_id),
+    },
+    { header: "Jumlah Telur", value: (record) => record.quantity },
+    { header: "Catatan", value: (record) => record.notes ?? "" },
+  ];
+
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Pengumpulan Telur"
         description="Catatan hasil pengumpulan telur per jenis ternak."
         actions={
-          <Button onClick={() => setAddOpen(true)} className="w-full sm:w-auto">
-            <Plus aria-hidden className="size-4" />
-            Tambah Pengumpulan
-          </Button>
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+            <ExportButton
+              filename="pengumpulan-telur.csv"
+              columns={exportColumns}
+              rows={records}
+              className="w-full sm:w-auto"
+            />
+            <Button onClick={() => setAddOpen(true)} className="w-full sm:w-auto">
+              <Plus aria-hidden className="size-4" />
+              Tambah Pengumpulan
+            </Button>
+          </div>
         }
       />
 

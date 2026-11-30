@@ -11,6 +11,7 @@ import {
   ReportSection,
   ReportStatePanel,
 } from "@/components/reports/report-ui";
+import { downloadCsv, type CsvColumn } from "@/lib/export/csv";
 import {
   TableStatePreview,
   type TableViewState,
@@ -99,11 +100,26 @@ export function PurchasesReportClient({
     (item) => item.subtotal,
   ).map((entry) => ({ label: entry.key, value: entry.total }));
 
+  const exportColumns: CsvColumn<(typeof filtered)[number]>[] = [
+    { header: "Tanggal", value: (detail) => detail.purchase.purchase_date },
+    { header: "Supplier", value: (detail) => detail.purchase.supplier ?? "" },
+    {
+      header: "Kategori",
+      value: (detail) =>
+        categoryNameById.get(detail.purchase.category_id) ?? "",
+    },
+    { header: "Total", value: (detail) => detail.purchase.total_amount },
+    { header: "Catatan", value: (detail) => detail.purchase.notes ?? "" },
+  ];
+
   return (
     <div className="flex flex-col gap-5">
       <ReportHeader
         title="Pembelian"
         description="Tren pengeluaran pembelian operasional dan pembelian per kategori."
+        onExport={() =>
+          downloadCsv("pembelian.csv", exportColumns, filtered)
+        }
       />
 
       <ReportFilters>

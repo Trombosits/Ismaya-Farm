@@ -27,6 +27,8 @@ import {
 } from "@/components/livestock/table-state-preview";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ExportButton } from "@/components/ui/export-button";
+import { type CsvColumn } from "@/lib/export/csv";
 import { DataSectionHeading } from "@/components/ui/data-section-heading";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/ui/page-header";
@@ -124,16 +126,37 @@ export default function HatcheryBatchesPage() {
   const searchEmpty = isFiltered && filtered.length === 0;
   const incubating = filtered.filter((batch) => batch.status === "incubating");
 
+  const exportColumns: CsvColumn<(typeof batches)[number]>[] = [
+    { header: "Kode Batch", value: (batch) => batch.batch_code },
+    { header: "Jenis Ternak", value: (batch) => batch.species_name },
+    { header: "Tanggal Mulai", value: (batch) => batch.start_date },
+    { header: "Jumlah Telur", value: (batch) => batch.egg_quantity },
+    {
+      header: "Perkiraan Menetas",
+      value: (batch) => batch.expected_hatch_date ?? "",
+    },
+    { header: "Status", value: (batch) => HATCHERY_STATUS_LABEL[batch.status] },
+    { header: "Catatan", value: (batch) => batch.notes ?? "" },
+  ];
+
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Batch Penetasan"
         description="Daftar batch penetasan telur beserta statusnya."
         actions={
-          <Button onClick={() => setAddOpen(true)} className="w-full sm:w-auto">
-            <Plus aria-hidden className="size-4" />
-            Tambah Batch
-          </Button>
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+            <ExportButton
+              filename="batch-penetasan.csv"
+              columns={exportColumns}
+              rows={batches}
+              className="w-full sm:w-auto"
+            />
+            <Button onClick={() => setAddOpen(true)} className="w-full sm:w-auto">
+              <Plus aria-hidden className="size-4" />
+              Tambah Batch
+            </Button>
+          </div>
         }
       />
 

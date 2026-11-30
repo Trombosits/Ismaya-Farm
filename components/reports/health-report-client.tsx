@@ -10,6 +10,7 @@ import {
   ReportSection,
   ReportStatePanel,
 } from "@/components/reports/report-ui";
+import { downloadCsv, type CsvColumn } from "@/lib/export/csv";
 import {
   TableStatePreview,
   type TableViewState,
@@ -107,11 +108,40 @@ export function HealthReportClient({
     (record) => record.condition || "—",
   ).map((entry) => ({ label: entry.key, value: entry.count }));
 
+  const exportColumns: CsvColumn<(typeof records)[number]>[] = [
+    { header: "Tanggal", value: (record) => record.record_date },
+    {
+      header: "Tag Code",
+      value: (record) =>
+        animalById.get(String(record.livestock_id))?.tag_code ?? "",
+    },
+    {
+      header: "Jenis Ternak",
+      value: (record) => {
+        const animal = animalById.get(String(record.livestock_id));
+        return animal ? speciesName(animal.species_id) : "";
+      },
+    },
+    {
+      header: "Ras",
+      value: (record) => {
+        const animal = animalById.get(String(record.livestock_id));
+        return animal ? breedName(animal.breed_id) : "";
+      },
+    },
+    { header: "Kondisi", value: (record) => record.condition ?? "" },
+    { header: "Diagnosis", value: (record) => record.diagnosis ?? "" },
+    { header: "Catatan", value: (record) => record.notes ?? "" },
+  ];
+
   return (
     <div className="flex flex-col gap-5">
       <ReportHeader
         title="Riwayat Kesehatan"
         description="Tren pemeriksaan kesehatan dan sebaran kondisi serta diagnosis ternak."
+        onExport={() =>
+          downloadCsv("riwayat-kesehatan.csv", exportColumns, records)
+        }
       />
 
       <ReportFilters>

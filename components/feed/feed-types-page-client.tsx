@@ -11,6 +11,8 @@ import {
 } from "@/components/livestock/table-state-preview";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ExportButton } from "@/components/ui/export-button";
+import { type CsvColumn } from "@/lib/export/csv";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
@@ -65,16 +67,34 @@ export function FeedTypesPageClient({ feedTypes }: { feedTypes: FeedType[] }) {
     });
   }
 
+  const exportColumns: CsvColumn<(typeof feedTypes)[number]>[] = [
+    { header: "Nama", value: (feed) => feed.name },
+    { header: "Satuan", value: (feed) => feed.unit },
+    { header: "Minimum Stok", value: (feed) => feed.minimum_stock },
+    {
+      header: "Status Aktif",
+      value: (feed) => (feed.is_active ? "Aktif" : "Nonaktif"),
+    },
+  ];
+
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Jenis Pakan"
         description="Master data jenis pakan beserta satuan dan batas minimum stoknya."
         actions={
-          <Button onClick={() => setAddOpen(true)} className="w-full sm:w-auto">
-            <Plus aria-hidden className="size-4" />
-            Tambah Jenis Pakan
-          </Button>
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+            <ExportButton
+              filename="jenis-pakan.csv"
+              columns={exportColumns}
+              rows={feedTypes}
+              className="w-full sm:w-auto"
+            />
+            <Button onClick={() => setAddOpen(true)} className="w-full sm:w-auto">
+              <Plus aria-hidden className="size-4" />
+              Tambah Jenis Pakan
+            </Button>
+          </div>
         }
       />
 

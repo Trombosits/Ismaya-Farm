@@ -11,6 +11,8 @@ import {
   type TableViewState,
 } from "@/components/livestock/table-state-preview";
 import { Button } from "@/components/ui/button";
+import { ExportMenu } from "@/components/ui/export-menu";
+import { downloadCsv, type CsvColumn } from "@/lib/export/csv";
 import { DataSectionHeading } from "@/components/ui/data-section-heading";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/ui/page-header";
@@ -136,16 +138,75 @@ export function FeedPurchasesPageClient({
     });
   }
 
+  const purchaseRows = purchaseDetails.map((detail) => detail.purchase);
+  const purchaseItemRows = purchaseDetails.flatMap((detail) => detail.items);
+
+  const purchaseColumns: CsvColumn<(typeof purchaseRows)[number]>[] = [
+    { header: "Tanggal", value: (purchase) => purchase.purchase_date },
+    { header: "Supplier", value: (purchase) => purchase.supplier },
+    { header: "Invoice", value: (purchase) => purchase.invoice_number },
+    { header: "Catatan", value: (purchase) => purchase.notes ?? "" },
+  ];
+
+  const purchaseItemColumns: CsvColumn<
+    (typeof purchaseItemRows)[number]
+  >[] = [
+    {
+      header: "Invoice",
+      value: (item) =>
+        purchaseDetails.find((detail) => detail.purchase.id === item.purchase_id)
+          ?.purchase.invoice_number ?? "",
+    },
+    {
+      header: "Tanggal",
+      value: (item) =>
+        purchaseDetails.find((detail) => detail.purchase.id === item.purchase_id)
+          ?.purchase.purchase_date ?? "",
+    },
+    {
+      header: "Jenis Pakan",
+      value: (item) =>
+        feedTypes.find((feed) => feed.id === item.feed_type_id)?.name ?? "",
+    },
+    { header: "Quantity", value: (item) => item.quantity },
+    { header: "Unit Price", value: (item) => item.unit_price },
+    { header: "Subtotal", value: (item) => item.subtotal },
+  ];
+
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Pembelian Pakan"
         description="Catatan pembelian pakan dari supplier beserta rincian itemnya."
         actions={
-          <Button onClick={() => setAddOpen(true)} className="w-full sm:w-auto">
-            <Plus aria-hidden className="size-4" />
-            Tambah Pembelian
-          </Button>
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+            <ExportMenu
+              options={[
+                {
+                  label: "Pembelian Pakan",
+                  onExport: () =>
+                    downloadCsv(
+                      "pembelian-pakan.csv",
+                      purchaseColumns,
+                      purchaseRows,
+                    ),
+                },
+                {
+                  label: "Item Pembelian Pakan",
+                  onExport: () =>
+                    downloadCsv(
+                      "item-pembelian-pakan.csv",
+                      purchaseItemColumns,
+                      purchaseItemRows,
+                    ),
+                },
+              ]}
+            />
+            <Button onClick={() => setAddOpen(true)} className="w-full sm:w-auto">
+              <Plus aria-hidden className="size-4" />
+              Tambah Pembelian
+            </Button>
+          </div>
         }
       />
 

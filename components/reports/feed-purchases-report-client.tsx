@@ -10,6 +10,7 @@ import {
   ReportSection,
   ReportStatePanel,
 } from "@/components/reports/report-ui";
+import { downloadCsv, type CsvColumn } from "@/lib/export/csv";
 import {
   TableStatePreview,
   type TableViewState,
@@ -99,11 +100,46 @@ export function FeedPurchasesReportClient({
     (item) => item.subtotal,
   ).map((entry) => ({ label: entry.key, value: entry.total }));
 
+  const exportColumns: CsvColumn<(typeof items)[number]>[] = [
+    {
+      header: "Tanggal",
+      value: (item) =>
+        purchases.find((entry) => entry.id === item.purchase_id)
+          ?.purchase_date ?? "",
+    },
+    {
+      header: "Invoice",
+      value: (item) =>
+        purchases.find((entry) => entry.id === item.purchase_id)
+          ?.invoice_number ?? "",
+    },
+    {
+      header: "Supplier",
+      value: (item) =>
+        purchases.find((entry) => entry.id === item.purchase_id)?.supplier ??
+        "",
+    },
+    {
+      header: "Jenis Pakan",
+      value: (item) => getFeedTypeName(feedTypes, item.feed_type_id),
+    },
+    { header: "Quantity", value: (item) => item.quantity },
+    {
+      header: "Satuan",
+      value: (item) => getFeedTypeUnit(feedTypes, item.feed_type_id),
+    },
+    { header: "Unit Price", value: (item) => item.unit_price },
+    { header: "Subtotal", value: (item) => item.subtotal },
+  ];
+
   return (
     <div className="flex flex-col gap-5">
       <ReportHeader
         title="Pembelian Pakan"
         description="Tren pengeluaran dan pembelian pakan per jenis pakan."
+        onExport={() =>
+          downloadCsv("pembelian-pakan.csv", exportColumns, items)
+        }
       />
 
       <ReportFilters>

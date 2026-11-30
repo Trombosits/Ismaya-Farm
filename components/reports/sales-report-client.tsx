@@ -11,6 +11,7 @@ import {
   ReportSection,
   ReportStatePanel,
 } from "@/components/reports/report-ui";
+import { downloadCsv, type CsvColumn } from "@/lib/export/csv";
 import {
   TableStatePreview,
   type TableViewState,
@@ -88,11 +89,22 @@ export function SalesReportClient({ saleDetails, products }: Props) {
     (item) => item.subtotal,
   ).map((entry) => ({ label: entry.key, value: entry.total }));
 
+  const exportColumns: CsvColumn<(typeof filtered)[number]>[] = [
+    { header: "Tanggal", value: (detail) => detail.sale.sale_date },
+    { header: "Invoice", value: (detail) => detail.sale.invoice_number ?? "" },
+    { header: "Customer", value: (detail) => detail.sale.customer_name ?? "" },
+    { header: "Jumlah Item", value: (detail) => detail.items.length },
+    { header: "Total", value: (detail) => detail.sale.total_amount },
+  ];
+
   return (
     <div className="flex flex-col gap-5">
       <ReportHeader
         title="Penjualan"
         description="Tren nilai penjualan dan kontribusi per produk."
+        onExport={() =>
+          downloadCsv("penjualan.csv", exportColumns, filtered)
+        }
       />
 
       <ReportFilters>

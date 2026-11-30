@@ -11,6 +11,8 @@ import {
 } from "@/components/livestock/table-state-preview";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ExportMenu } from "@/components/ui/export-menu";
+import { downloadCsv, type CsvColumn } from "@/lib/export/csv";
 import { DataSectionHeading } from "@/components/ui/data-section-heading";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
@@ -203,19 +205,74 @@ export function FeedInventoryPageClient({
     });
   }
 
+  const exportStockColumns: CsvColumn<(typeof stockRows)[number]>[] = [
+    { header: "Jenis Pakan", value: (row) => row.feed.name },
+    { header: "Satuan", value: (row) => row.feed.unit },
+    { header: "Stok", value: (row) => row.stock },
+    { header: "Minimum", value: (row) => row.feed.minimum_stock },
+    { header: "Status", value: (row) => STOCK_STATUS_LABEL[row.status] },
+  ];
+
+  const exportTransactionColumns: CsvColumn<
+    (typeof transactions)[number]
+  >[] = [
+    { header: "Tanggal", value: (transaction) => transaction.transaction_date },
+    {
+      header: "Jenis Pakan",
+      value: (transaction) =>
+        getFeedTypeName(feedTypes, transaction.feed_type_id),
+    },
+    {
+      header: "Tipe Transaksi",
+      value: (transaction) =>
+        TRANSACTION_TYPE_LABEL[transaction.transaction_type],
+    },
+    { header: "Quantity", value: (transaction) => transaction.quantity },
+    { header: "Unit Price", value: (transaction) => transaction.unit_price },
+    {
+      header: "Reference",
+      value: (transaction) => getTransactionReference(transaction, purchases),
+    },
+    { header: "Catatan", value: (transaction) => transaction.notes ?? "" },
+  ];
+
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Stok Pakan"
         description="Pemantauan stok pakan saat ini beserta riwayat transaksinya."
         actions={
-          <Button
-            onClick={() => setTransactOpen(true)}
-            className="w-full sm:w-auto"
-          >
-            <Plus aria-hidden className="size-4" />
-            Catat Transaksi
-          </Button>
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+            <ExportMenu
+              options={[
+                {
+                  label: "Stok Saat Ini",
+                  onExport: () =>
+                    downloadCsv(
+                      "stok-pakan-saat-ini.csv",
+                      exportStockColumns,
+                      stockRows,
+                    ),
+                },
+                {
+                  label: "Transaksi Stok",
+                  onExport: () =>
+                    downloadCsv(
+                      "transaksi-stok-pakan.csv",
+                      exportTransactionColumns,
+                      transactions,
+                    ),
+                },
+              ]}
+            />
+            <Button
+              onClick={() => setTransactOpen(true)}
+              className="w-full sm:w-auto"
+            >
+              <Plus aria-hidden className="size-4" />
+              Catat Transaksi
+            </Button>
+          </div>
         }
       />
 

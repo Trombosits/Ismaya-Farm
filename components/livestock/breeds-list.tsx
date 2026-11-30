@@ -6,6 +6,8 @@ import { Plus, SearchX } from "lucide-react";
 
 import { BreedFormDialog } from "@/components/livestock/breed-form-dialog";
 import { Button } from "@/components/ui/button";
+import { ExportButton } from "@/components/ui/export-button";
+import { type CsvColumn } from "@/lib/export/csv";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
@@ -81,16 +83,33 @@ export function BreedsList({
     });
   }
 
+  const exportColumns: CsvColumn<(typeof breeds)[number]>[] = [
+    {
+      header: "Jenis Ternak",
+      value: (breed) => speciesNameById.get(breed.species_id) ?? "",
+    },
+    { header: "Kode", value: (breed) => breed.code ?? "" },
+    { header: "Nama", value: (breed) => breed.name },
+  ];
+
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Ras Ternak"
         description="Master data ras ternak yang terhubung ke masing-masing jenis ternak."
         actions={
-          <Button onClick={() => setAddOpen(true)} className="w-full sm:w-auto">
-            <Plus aria-hidden className="size-4" />
-            Tambah Ras Ternak
-          </Button>
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+            <ExportButton
+              filename="ras-ternak.csv"
+              columns={exportColumns}
+              rows={breeds}
+              className="w-full sm:w-auto"
+            />
+            <Button onClick={() => setAddOpen(true)} className="w-full sm:w-auto">
+              <Plus aria-hidden className="size-4" />
+              Tambah Ras Ternak
+            </Button>
+          </div>
         }
       />
 

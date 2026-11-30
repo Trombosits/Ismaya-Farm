@@ -10,6 +10,8 @@ import {
 } from "@/components/livestock/table-state-preview";
 import { PurchaseFormDialog } from "@/components/purchases/purchase-form-dialog";
 import { Button } from "@/components/ui/button";
+import { ExportMenu } from "@/components/ui/export-menu";
+import { downloadCsv, type CsvColumn } from "@/lib/export/csv";
 import { DataSectionHeading } from "@/components/ui/data-section-heading";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
@@ -145,16 +147,74 @@ export function PurchasesPageClient({
     });
   }
 
+  const purchaseRows = purchaseDetails.map((detail) => detail.purchase);
+  const purchaseItemRows = purchaseDetails.flatMap((detail) => detail.items);
+
+  const purchaseColumns: CsvColumn<(typeof purchaseRows)[number]>[] = [
+    { header: "Tanggal", value: (purchase) => purchase.purchase_date },
+    { header: "Supplier", value: (purchase) => purchase.supplier },
+    {
+      header: "Kategori",
+      value: (purchase) =>
+        categories.find((category) => category.id === purchase.category_id)
+          ?.name ?? "",
+    },
+    { header: "Total", value: (purchase) => purchase.total_amount },
+    { header: "Catatan", value: (purchase) => purchase.notes ?? "" },
+  ];
+
+  const purchaseItemColumns: CsvColumn<
+    (typeof purchaseItemRows)[number]
+  >[] = [
+    {
+      header: "Tanggal",
+      value: (item) =>
+        purchaseDetails.find((detail) => detail.purchase.id === item.purchase_id)
+          ?.purchase.purchase_date ?? "",
+    },
+    {
+      header: "Supplier",
+      value: (item) =>
+        purchaseDetails.find((detail) => detail.purchase.id === item.purchase_id)
+          ?.purchase.supplier ?? "",
+    },
+    { header: "Nama Item", value: (item) => item.item_name },
+    { header: "Quantity", value: (item) => item.quantity },
+    { header: "Satuan", value: (item) => item.unit },
+    { header: "Unit Price", value: (item) => item.unit_price },
+    { header: "Subtotal", value: (item) => item.subtotal },
+  ];
+
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Pembelian"
         description="Catatan pembelian operasional beserta supplier, kategori, dan itemnya."
         actions={
-          <Button onClick={() => setAddOpen(true)} className="w-full sm:w-auto">
-            <Plus aria-hidden className="size-4" />
-            Tambah Pembelian
-          </Button>
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+            <ExportMenu
+              options={[
+                {
+                  label: "Pembelian",
+                  onExport: () =>
+                    downloadCsv("pembelian.csv", purchaseColumns, purchaseRows),
+                },
+                {
+                  label: "Item Pembelian",
+                  onExport: () =>
+                    downloadCsv(
+                      "item-pembelian.csv",
+                      purchaseItemColumns,
+                      purchaseItemRows,
+                    ),
+                },
+              ]}
+            />
+            <Button onClick={() => setAddOpen(true)} className="w-full sm:w-auto">
+              <Plus aria-hidden className="size-4" />
+              Tambah Pembelian
+            </Button>
+          </div>
         }
       />
 

@@ -10,6 +10,7 @@ import {
   ReportSection,
   ReportStatePanel,
 } from "@/components/reports/report-ui";
+import { downloadCsv, type CsvColumn } from "@/lib/export/csv";
 import {
   TableStatePreview,
   type TableViewState,
@@ -89,11 +90,44 @@ export function FeedUsageReportClient({
     value: entry.count,
   }));
 
+  const exportColumns: CsvColumn<(typeof records)[number]>[] = [
+    { header: "Tanggal", value: (transaction) => transaction.transaction_date },
+    {
+      header: "Jenis Pakan",
+      value: (transaction) =>
+        getFeedTypeName(feedTypes, transaction.feed_type_id),
+    },
+    {
+      header: "Tipe Transaksi",
+      value: (transaction) =>
+        TRANSACTION_TYPE_LABEL[transaction.transaction_type],
+    },
+    { header: "Quantity", value: (transaction) => transaction.quantity },
+    {
+      header: "Satuan",
+      value: (transaction) =>
+        getFeedTypeUnit(feedTypes, transaction.feed_type_id),
+    },
+    {
+      header: "Reference",
+      value: (transaction) =>
+        `${REFERENCE_TYPE_LABEL[transaction.reference_type]}${
+          transaction.reference_id
+            ? ` - ${getTransactionReference(transaction, purchases)}`
+            : ""
+        }`,
+    },
+    { header: "Catatan", value: (transaction) => transaction.notes ?? "" },
+  ];
+
   return (
     <div className="flex flex-col gap-5">
       <ReportHeader
         title="Penggunaan Pakan"
         description="Tren penggunaan stok pakan dan jenis pakan yang paling banyak digunakan."
+        onExport={() =>
+          downloadCsv("penggunaan-pakan.csv", exportColumns, records)
+        }
       />
 
       <ReportFilters>

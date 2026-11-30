@@ -10,6 +10,7 @@ import {
   ReportSection,
   ReportStatePanel,
 } from "@/components/reports/report-ui";
+import { downloadCsv, type CsvColumn } from "@/lib/export/csv";
 import {
   TableStatePreview,
   type TableViewState,
@@ -132,11 +133,20 @@ export function LivestockMortalityReportClient({
     a.month === b.month ? b.count - a.count : a.month < b.month ? 1 : -1,
   );
 
+  const exportColumns: CsvColumn<(typeof tableRows)[number]>[] = [
+    { header: "Periode", value: (row) => monthLabel(row.month) },
+    { header: "Jenis Ternak", value: (row) => row.species },
+    { header: "Jumlah Kematian", value: (row) => row.count },
+  ];
+
   return (
     <div className="flex flex-col gap-5">
       <ReportHeader
         title="Tren Kematian Ternak"
         description="Analisis kematian ternak per periode dan jenis ternak."
+        onExport={() =>
+          downloadCsv("kematian-ternak.csv", exportColumns, tableRows)
+        }
       />
 
       <ReportFilters>

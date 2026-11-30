@@ -11,6 +11,8 @@ import {
 import { ProductCategoryFormDialog } from "@/components/products/product-category-form-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ExportButton } from "@/components/ui/export-button";
+import { type CsvColumn } from "@/lib/export/csv";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
@@ -67,16 +69,32 @@ export function ProductCategoriesPageClient({
     });
   }
 
+  const exportColumns: CsvColumn<(typeof categories)[number]>[] = [
+    { header: "Nama", value: (category) => category.name },
+    {
+      header: "Status Aktif",
+      value: (category) => (category.is_active ? "Aktif" : "Nonaktif"),
+    },
+  ];
+
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Kategori Produk"
         description="Master data kategori untuk pengelompokan produk yang dijual."
         actions={
-          <Button onClick={() => setAddOpen(true)} className="w-full sm:w-auto">
-            <Plus aria-hidden className="size-4" />
-            Tambah Kategori
-          </Button>
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+            <ExportButton
+              filename="kategori-produk.csv"
+              columns={exportColumns}
+              rows={categories}
+              className="w-full sm:w-auto"
+            />
+            <Button onClick={() => setAddOpen(true)} className="w-full sm:w-auto">
+              <Plus aria-hidden className="size-4" />
+              Tambah Kategori
+            </Button>
+          </div>
         }
       />
 

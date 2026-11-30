@@ -11,6 +11,8 @@ import {
 import { ProductFormDialog } from "@/components/products/product-form-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ExportButton } from "@/components/ui/export-button";
+import { type CsvColumn } from "@/lib/export/csv";
 import { DataSectionHeading } from "@/components/ui/data-section-heading";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/ui/page-header";
@@ -95,16 +97,39 @@ export function ProductsPageClient({
     });
   }
 
+  const exportColumns: CsvColumn<(typeof products)[number]>[] = [
+    {
+      header: "Kategori",
+      value: (product) => categoryNameById.get(product.category_id) ?? "",
+    },
+    { header: "SKU", value: (product) => product.sku },
+    { header: "Nama", value: (product) => product.name },
+    { header: "Satuan", value: (product) => product.unit },
+    { header: "Harga Jual", value: (product) => product.selling_price },
+    {
+      header: "Status Aktif",
+      value: (product) => (product.is_active ? "Aktif" : "Nonaktif"),
+    },
+  ];
+
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Produk"
         description="Daftar produk yang dijual beserta kategori, satuan, dan harga jualnya."
         actions={
-          <Button onClick={() => setAddOpen(true)} className="w-full sm:w-auto">
-            <Plus aria-hidden className="size-4" />
-            Tambah Produk
-          </Button>
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+            <ExportButton
+              filename="produk.csv"
+              columns={exportColumns}
+              rows={products}
+              className="w-full sm:w-auto"
+            />
+            <Button onClick={() => setAddOpen(true)} className="w-full sm:w-auto">
+              <Plus aria-hidden className="size-4" />
+              Tambah Produk
+            </Button>
+          </div>
         }
       />
 

@@ -10,6 +10,7 @@ import {
   ReportSection,
   ReportStatePanel,
 } from "@/components/reports/report-ui";
+import { downloadCsv, type CsvColumn } from "@/lib/export/csv";
 import {
   TableStatePreview,
   type TableViewState,
@@ -83,11 +84,30 @@ export function BirthsReportClient({
     (record) => record.number_of_offspring,
   );
 
+  const exportColumns: CsvColumn<(typeof records)[number]>[] = [
+    { header: "Tanggal Kelahiran", value: (record) => record.birth_date },
+    {
+      header: "Induk Betina",
+      value: (record) =>
+        animalById.get(String(record.mother_id))?.tag_code ?? "",
+    },
+    {
+      header: "Induk Jantan",
+      value: (record) =>
+        record.father_id
+          ? (animalById.get(String(record.father_id))?.tag_code ?? "")
+          : "",
+    },
+    { header: "Jumlah Anak", value: (record) => record.number_of_offspring },
+    { header: "Catatan", value: (record) => record.notes ?? "" },
+  ];
+
   return (
     <div className="flex flex-col gap-5">
       <ReportHeader
         title="Kelahiran"
         description="Tren kelahiran dan jumlah anak yang lahir per periode."
+        onExport={() => downloadCsv("kelahiran.csv", exportColumns, records)}
       />
 
       <ReportFilters>

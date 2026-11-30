@@ -18,17 +18,14 @@ import {
 } from "@/lib/reports";
 import type { TableViewState } from "@/lib/view-state";
 
-export function ExportPrintActions() {
+export function ExportPrintActions({ onExport }: { onExport?: () => void }) {
   return (
-    <div
-      className="flex items-center gap-2"
-      title="Export & Print — segera tersedia"
-    >
-      <Button variant="secondary" size="sm" disabled>
+    <div className="flex items-center gap-2">
+      <Button variant="secondary" size="sm" onClick={onExport} disabled={!onExport}>
         <Download aria-hidden className="size-3.5" />
         Export
       </Button>
-      <Button variant="secondary" size="sm" disabled>
+      <Button variant="secondary" size="sm" disabled title="Segera tersedia">
         <Printer aria-hidden className="size-3.5" />
         Print
       </Button>
@@ -39,9 +36,11 @@ export function ExportPrintActions() {
 export function ReportHeader({
   title,
   description,
+  onExport,
 }: {
   title: string;
   description: string;
+  onExport?: () => void;
 }) {
   return (
     <div className="flex flex-col gap-3">
@@ -58,7 +57,7 @@ export function ReportHeader({
       <PageHeader
         title={title}
         description={description}
-        actions={<ExportPrintActions />}
+        actions={<ExportPrintActions onExport={onExport} />}
       />
     </div>
   );

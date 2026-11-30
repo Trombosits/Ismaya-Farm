@@ -10,6 +10,7 @@ import {
   ReportSection,
   ReportStatePanel,
 } from "@/components/reports/report-ui";
+import { downloadCsv, type CsvColumn } from "@/lib/export/csv";
 import {
   TableStatePreview,
   type TableViewState,
@@ -155,11 +156,23 @@ export function LivestockPopulationReportClient({
     }))
     .sort((a, b) => a.species.localeCompare(b.species));
 
+  const exportColumns: CsvColumn<(typeof tableRows)[number]>[] = [
+    { header: "Jenis Ternak", value: (row) => row.species },
+    { header: "Ras", value: (row) => row.breed },
+    { header: "Jantan", value: (row) => row.male },
+    { header: "Betina", value: (row) => row.female },
+    { header: "Total", value: (row) => row.total },
+    { header: "Status", value: (row) => statusLabel(row.primaryStatus) },
+  ];
+
   return (
     <div className="flex flex-col gap-5">
       <ReportHeader
         title="Populasi Ternak"
         description="Tren populasi individual dan batch serta komposisi populasi per jenis ternak."
+        onExport={() =>
+          downloadCsv("populasi-ternak.csv", exportColumns, tableRows)
+        }
       />
 
       <ReportFilters>

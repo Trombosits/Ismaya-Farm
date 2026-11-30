@@ -10,6 +10,8 @@ import {
 } from "@/components/livestock/table-state-preview";
 import { SaleFormDialog } from "@/components/sales/sale-form-dialog";
 import { Button } from "@/components/ui/button";
+import { ExportMenu } from "@/components/ui/export-menu";
+import { downloadCsv, type CsvColumn } from "@/lib/export/csv";
 import { DataSectionHeading } from "@/components/ui/data-section-heading";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
@@ -101,16 +103,97 @@ export function SalesPageClient({
     });
   }
 
+  const saleItemRows = saleDetails.flatMap((detail) => detail.items);
+  const livestockRefRows = saleDetails.flatMap((detail) =>
+    detail.items.flatMap((item) =>
+      item.livestock_ids.map((id) => ({
+        invoice: detail.sale.invoice_number,
+        product:
+          products.find((product) => product.id === item.product_id)?.name ??
+          "",
+        tag:
+          livestock.find((animal) => String(animal.id) === String(id))
+            ?.tag_code ?? "",
+      })),
+    ),
+  );
+
+  const saleColumns: CsvColumn<(typeof sales)[number]>[] = [
+    { header: "Tanggal", value: (sale) => sale.sale_date },
+    { header: "Invoice", value: (sale) => sale.invoice_number },
+    { header: "Customer", value: (sale) => sale.customer_name },
+    { header: "Telepon", value: (sale) => sale.customer_phone ?? "" },
+    { header: "Total", value: (sale) => sale.total_amount },
+    { header: "Catatan", value: (sale) => sale.notes ?? "" },
+  ];
+
+  const saleItemColumns: CsvColumn<(typeof saleItemRows)[number]>[] = [
+    {
+      header: "Invoice",
+      value: (item) =>
+        saleDetails.find((detail) => detail.sale.id === item.sale_id)?.sale
+          .invoice_number ?? "",
+    },
+    {
+      header: "Produk",
+      value: (item) =>
+        products.find((product) => product.id === item.product_id)?.name ?? "",
+    },
+    {
+      header: "SKU",
+      value: (item) =>
+        products.find((product) => product.id === item.product_id)?.sku ?? "",
+    },
+    { header: "Quantity", value: (item) => item.quantity },
+    { header: "Unit Price", value: (item) => item.unit_price },
+    { header: "Subtotal", value: (item) => item.subtotal },
+  ];
+
+  const livestockRefColumns: CsvColumn<(typeof livestockRefRows)[number]>[] = [
+    { header: "Invoice", value: (row) => row.invoice },
+    { header: "Produk", value: (row) => row.product },
+    { header: "Tag Code", value: (row) => row.tag },
+  ];
+
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Penjualan"
         description="Catatan transaksi penjualan produk beserta customer dan totalnya."
         actions={
-          <Button onClick={() => setAddOpen(true)} className="w-full sm:w-auto">
-            <Plus aria-hidden className="size-4" />
-            Tambah Penjualan
-          </Button>
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+            <ExportMenu
+              options={[
+                {
+                  label: "Penjualan",
+                  onExport: () =>
+                    downloadCsv("penjualan.csv", saleColumns, sales),
+                },
+                {
+                  label: "Item Penjualan",
+                  onExport: () =>
+                    downloadCsv(
+                      "item-penjualan.csv",
+                      saleItemColumns,
+                      saleItemRows,
+                    ),
+                },
+                {
+                  label: "Referensi Ternak",
+                  onExport: () =>
+                    downloadCsv(
+                      "referensi-ternak-penjualan.csv",
+                      livestockRefColumns,
+                      livestockRefRows,
+                    ),
+                },
+              ]}
+            />
+            <Button onClick={() => setAddOpen(true)} className="w-full sm:w-auto">
+              <Plus aria-hidden className="size-4" />
+              Tambah Penjualan
+            </Button>
+          </div>
         }
       />
 

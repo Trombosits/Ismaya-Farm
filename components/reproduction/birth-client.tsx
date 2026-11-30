@@ -19,6 +19,8 @@ import {
   type TableViewState,
 } from "@/components/livestock/table-state-preview";
 import { Button } from "@/components/ui/button";
+import { ExportMenu } from "@/components/ui/export-menu";
+import { downloadCsv, type CsvColumn } from "@/lib/export/csv";
 import { DataSectionHeading } from "@/components/ui/data-section-heading";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/ui/page-header";
@@ -129,16 +131,61 @@ export default function BirthsClient({
     );
   }
 
+  const exportColumns: CsvColumn<(typeof records)[number]>[] = [
+    { header: "Tanggal Lahir", value: (entry) => entry.record.birth_date },
+    { header: "Induk Betina", value: (entry) => entry.mother?.tag_code ?? "" },
+    { header: "Induk Jantan", value: (entry) => entry.father?.tag_code ?? "" },
+    {
+      header: "Jumlah Anak",
+      value: (entry) => entry.record.number_of_offspring,
+    },
+    { header: "Catatan", value: (entry) => entry.record.notes ?? "" },
+  ];
+
+  const offspringRows = records.flatMap((entry) =>
+    entry.offspring.map((offspring) => ({
+      mother: entry.mother?.tag_code ?? "",
+      birth_date: entry.record.birth_date,
+      tag: offspring.livestock?.tag_code ?? "",
+    })),
+  );
+
+  const offspringColumns: CsvColumn<(typeof offspringRows)[number]>[] = [
+    { header: "Induk Betina", value: (row) => row.mother },
+    { header: "Tanggal Lahir", value: (row) => row.birth_date },
+    { header: "Tag Code Anak", value: (row) => row.tag },
+  ];
+
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Kelahiran"
         description="Catatan kelahiran ternak beserta jumlah anak yang lahir."
         actions={
-          <Button onClick={() => setAddOpen(true)} className="w-full sm:w-auto">
-            <Plus aria-hidden className="size-4" />
-            Tambah Kelahiran
-          </Button>
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+            <ExportMenu
+              options={[
+                {
+                  label: "Kelahiran",
+                  onExport: () =>
+                    downloadCsv("kelahiran.csv", exportColumns, records),
+                },
+                {
+                  label: "Anak Lahir",
+                  onExport: () =>
+                    downloadCsv(
+                      "anak-lahir.csv",
+                      offspringColumns,
+                      offspringRows,
+                    ),
+                },
+              ]}
+            />
+            <Button onClick={() => setAddOpen(true)} className="w-full sm:w-auto">
+              <Plus aria-hidden className="size-4" />
+              Tambah Kelahiran
+            </Button>
+          </div>
         }
       />
 

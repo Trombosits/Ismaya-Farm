@@ -13,6 +13,7 @@ import {
   ReportSection,
   ReportStatePanel,
 } from "@/components/reports/report-ui";
+import { downloadCsv, type CsvColumn } from "@/lib/export/csv";
 import {
   TableStatePreview,
   type TableViewState,
@@ -116,11 +117,40 @@ export function FeedStockReportClient({
     getFeedTypeName(feedTypes, transaction.feed_type_id),
   ).map((entry) => ({ label: entry.key, value: entry.count }));
 
+  const exportColumns: CsvColumn<(typeof records)[number]>[] = [
+    { header: "Tanggal", value: (transaction) => transaction.transaction_date },
+    {
+      header: "Jenis Pakan",
+      value: (transaction) =>
+        getFeedTypeName(feedTypes, transaction.feed_type_id),
+    },
+    {
+      header: "Tipe Transaksi",
+      value: (transaction) =>
+        TRANSACTION_TYPE_LABEL[transaction.transaction_type],
+    },
+    { header: "Quantity", value: (transaction) => transaction.quantity },
+    {
+      header: "Satuan",
+      value: (transaction) =>
+        getFeedTypeUnit(feedTypes, transaction.feed_type_id),
+    },
+    { header: "Unit Price", value: (transaction) => transaction.unit_price },
+    {
+      header: "Reference",
+      value: (transaction) => getTransactionReference(transaction, purchases),
+    },
+    { header: "Catatan", value: (transaction) => transaction.notes ?? "" },
+  ];
+
   return (
     <div className="flex flex-col gap-5">
       <ReportHeader
         title="Pergerakan Stok Pakan"
         description="Arus stok pakan masuk dan keluar untuk pemantauan persediaan."
+        onExport={() =>
+          downloadCsv("transaksi-stok-pakan.csv", exportColumns, records)
+        }
       />
 
       <ReportFilters>

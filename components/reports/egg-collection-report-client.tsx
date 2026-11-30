@@ -10,6 +10,7 @@ import {
   ReportSection,
   ReportStatePanel,
 } from "@/components/reports/report-ui";
+import { downloadCsv, type CsvColumn } from "@/lib/export/csv";
 import {
   TableStatePreview,
   type TableViewState,
@@ -82,11 +83,24 @@ export function EggCollectionReportClient({
       .reduce((sum, record) => sum + record.quantity, 0),
   }));
 
+  const exportColumns: CsvColumn<(typeof records)[number]>[] = [
+    { header: "Tanggal", value: (record) => record.collection_date },
+    {
+      header: "Jenis Ternak",
+      value: (record) => speciesName(record.species_id),
+    },
+    { header: "Quantity", value: (record) => record.quantity },
+    { header: "Catatan", value: (record) => record.notes ?? "" },
+  ];
+
   return (
     <div className="flex flex-col gap-5">
       <ReportHeader
         title="Pengumpulan Telur"
         description="Tren pengumpulan telur per periode dan jenis ternak."
+        onExport={() =>
+          downloadCsv("pengumpulan-telur.csv", exportColumns, records)
+        }
       />
 
       <ReportFilters>

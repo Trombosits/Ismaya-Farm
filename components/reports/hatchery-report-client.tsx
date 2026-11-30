@@ -10,6 +10,7 @@ import {
   ReportSection,
   ReportStatePanel,
 } from "@/components/reports/report-ui";
+import { downloadCsv, type CsvColumn } from "@/lib/export/csv";
 import {
   TableStatePreview,
   type TableViewState,
@@ -109,11 +110,38 @@ export function HatcheryReportClient({
     { label: "Survival", value: totalSurvival },
   ];
 
+  const exportColumns: CsvColumn<(typeof batches)[number]>[] = [
+    { header: "Batch Code", value: (batch) => batch.batch_code },
+    { header: "Jenis Ternak", value: (batch) => batch.species_name },
+    { header: "Tanggal Mulai", value: (batch) => batch.start_date },
+    { header: "Jumlah Telur", value: (batch) => batch.egg_quantity },
+    {
+      header: "Perkiraan Menetas",
+      value: (batch) => batch.expected_hatch_date ?? "",
+    },
+    {
+      header: "Menetas",
+      value: (batch) => firstResultByBatch.get(batch.id)?.hatched_count ?? "",
+    },
+    {
+      header: "Gagal",
+      value: (batch) => firstResultByBatch.get(batch.id)?.failed_count ?? "",
+    },
+    {
+      header: "Survival",
+      value: (batch) => firstResultByBatch.get(batch.id)?.survival_count ?? "",
+    },
+    { header: "Status", value: (batch) => HATCHERY_STATUS_LABEL[batch.status] },
+  ];
+
   return (
     <div className="flex flex-col gap-5">
       <ReportHeader
         title="Hasil Penetasan"
         description="Ringkasan batch penetasan dan hasil menetas/survival."
+        onExport={() =>
+          downloadCsv("batch-penetasan.csv", exportColumns, batches)
+        }
       />
 
       <ReportFilters>
