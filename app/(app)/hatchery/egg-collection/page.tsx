@@ -103,6 +103,8 @@ export default function EggCollectionPage() {
   }, []);
 
   useEffect(() => {
+    // Initial load only; records are refreshed from event handlers afterwards.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadRecords();
   }, [loadRecords]);
 

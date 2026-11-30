@@ -19,16 +19,19 @@ export function LivestockCell({
   }
 
   // Cari data ternak berdasarkan id
-  const animalId = Number(id);
-  const animal = livestockList.find((a) => a.id === animalId);
+  const animal = livestockList.find((a) => String(a.id) === String(id));
 
   if (!animal) {
     return <span className="text-muted">—</span>;
   }
 
   // Cari nama spesies dan ras berdasarkan relasi ID
-  const speciesName = speciesList.find((s) => s.id === animal.species_id)?.name || "—";
-  const breedName = breedList.find((b) => b.id === animal.breed_id)?.name || "—";
+  const speciesName =
+    speciesList.find((s) => String(s.id) === String(animal.species_id))?.name ||
+    "—";
+  const breedName =
+    breedList.find((b) => String(b.id) === String(animal.breed_id))?.name ||
+    "—";
 
   return (
     <Link

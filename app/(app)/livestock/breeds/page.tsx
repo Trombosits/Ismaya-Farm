@@ -13,7 +13,7 @@ export default async function BreedsPage() {
   const [speciesResult, breedsResult] = await Promise.all([
     supabase
       .from("livestock_species")
-      .select("id, name, code, created_at, updated_at")
+      .select("id, name, code, reproduction_types, created_at, updated_at")
       .order("name", { ascending: true }),
     supabase
       .from("livestock_breeds")

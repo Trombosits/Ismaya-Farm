@@ -40,7 +40,7 @@ function mapProduct(row: ProductRow): Product {
     id: String(row.id),
     category_id: String(row.category_id),
     name: row.name,
-    sku: row.sku,
+    sku: row.sku ?? "",
     unit: row.unit,
     selling_price: Number(row.selling_price),
     is_active: row.is_active,
@@ -52,9 +52,9 @@ function mapProduct(row: ProductRow): Product {
 function mapSale(row: SaleRow): Sale {
   return {
     id: String(row.id),
-    invoice_number: row.invoice_number,
+    invoice_number: row.invoice_number ?? "",
     sale_date: row.sale_date,
-    customer_name: row.customer_name,
+    customer_name: row.customer_name ?? "",
     customer_phone: row.customer_phone ?? "",
     total_amount: Number(row.total_amount),
     notes: row.notes ?? "",

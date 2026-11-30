@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 
 import { LivestockHealthFormDialog } from "@/components/livestock/livestock-health-form-dialog";
@@ -9,9 +10,9 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { RowActions } from "@/components/ui/row-actions";
 import { Section, SectionHeader } from "@/components/ui/section";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { deleteHealthRecord } from "@/lib/actions/health";
 import {
   formatDate,
-  getHealthByLivestock,
   type Livestock,
   type LivestockHealthRecord,
 } from "@/lib/livestock";
@@ -21,11 +22,32 @@ type HealthFormState =
   | { mode: "edit"; record: LivestockHealthRecord }
   | null;
 
-export function HealthTab({ animal }: { animal: Livestock }) {
+export function HealthTab({
+  animal,
+  records,
+}: {
+  animal: Livestock;
+  records: LivestockHealthRecord[];
+}) {
+  const router = useRouter();
   const [form, setForm] = useState<HealthFormState>(null);
   const [deleting, setDeleting] = useState<LivestockHealthRecord | null>(null);
+  const [deleteError, setDeleteError] = useState<string | undefined>(undefined);
+  const [deletePending, startDelete] = useTransition();
 
-  const records = getHealthByLivestock(animal.id);
+  function handleDelete() {
+    if (!deleting) return;
+    setDeleteError(undefined);
+    startDelete(async () => {
+      const result = await deleteHealthRecord(Number(deleting.id));
+      if (result.ok) {
+        setDeleting(null);
+        router.refresh();
+      } else {
+        setDeleteError(result.message);
+      }
+    });
+  }
 
   return (
     <Section>
@@ -65,16 +87,19 @@ export function HealthTab({ animal }: { animal: Livestock }) {
                 <TD className="whitespace-nowrap text-xs text-muted">
                   {formatDate(record.record_date)}
                 </TD>
-                <TD className="font-medium">{record.condition}</TD>
-                <TD className="text-muted">{record.diagnosis || "—"}</TD>
+                <TD className="font-medium">{record.condition || "-"}</TD>
+                <TD className="text-muted">{record.diagnosis || "-"}</TD>
                 <TD className="max-w-64 truncate text-xs text-muted">
-                  {record.notes || "—"}
+                  {record.notes || "-"}
                 </TD>
                 <TD>
                   <RowActions
                     label="Aksi catatan kesehatan"
                     onEdit={() => setForm({ mode: "edit", record })}
-                    onDelete={() => setDeleting(record)}
+                    onDelete={() => {
+                      setDeleteError(undefined);
+                      setDeleting(record);
+                    }}
                   />
                 </TD>
               </TR>
@@ -97,11 +122,17 @@ export function HealthTab({ animal }: { animal: Livestock }) {
         <ConfirmDialog
           open
           destructive
+          loading={deletePending}
+          error={deleteError}
           title="Hapus Catatan Kesehatan?"
           description="Apakah Anda yakin ingin menghapus catatan kesehatan ini?"
           confirmLabel="Hapus"
-          onClose={() => setDeleting(null)}
-          onConfirm={() => setDeleting(null)}
+          onClose={() => {
+            if (deletePending) return;
+            setDeleting(null);
+            setDeleteError(undefined);
+          }}
+          onConfirm={handleDelete}
         />
       ) : null}
     </Section>

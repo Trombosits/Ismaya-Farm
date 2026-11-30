@@ -7,12 +7,33 @@
  */
 
 import { createClient } from "@/lib/supabase/server";
+import type {
+  HealthRecordRow,
+  LivestockDeathRecordRow,
+  Tables,
+} from "@/lib/supabase/types";
 
 import type {
   Livestock,
   LivestockBreed,
   LivestockSpecies,
 } from "./livestock";
+
+type BreedRow = Tables<"livestock_breeds">;
+type LivestockRow = Tables<"livestock">;
+
+function mapBreed(row: BreedRow): LivestockBreed {
+  return { ...row, code: row.code ?? "" };
+}
+
+function mapLivestock(row: LivestockRow): Livestock {
+  return {
+    ...row,
+    sex: row.sex as Livestock["sex"],
+    acquisition_type: row.acquisition_type as Livestock["acquisition_type"],
+    status: row.status as Livestock["status"],
+  };
+}
 
 export async function getSpeciesList(): Promise<LivestockSpecies[]> {
   const supabase = await createClient();
@@ -39,7 +60,7 @@ export async function getBreedList(): Promise<LivestockBreed[]> {
     throw new Error(`Gagal memuat ras ternak: ${error.message}`);
   }
 
-  return data ?? [];
+  return (data ?? []).map(mapBreed);
 }
 
 export async function getBreedsBySpecies(
@@ -56,7 +77,7 @@ export async function getBreedsBySpecies(
     throw new Error(`Gagal memuat ras ternak: ${error.message}`);
   }
 
-  return data ?? [];
+  return (data ?? []).map(mapBreed);
 }
 
 export async function getLivestockList(): Promise<Livestock[]> {
@@ -70,7 +91,7 @@ export async function getLivestockList(): Promise<Livestock[]> {
     throw new Error(`Gagal memuat data ternak: ${error.message}`);
   }
 
-  return data ?? [];
+  return (data ?? []).map(mapLivestock);
 }
 
 export async function getLivestockById(id: number): Promise<Livestock | null> {
@@ -87,5 +108,35 @@ export async function getLivestockById(id: number): Promise<Livestock | null> {
     throw new Error(`Gagal memuat data ternak: ${error.message}`);
   }
 
-  return data;
+  return data ? mapLivestock(data) : null;
+}
+
+export async function getHealthRecords(): Promise<HealthRecordRow[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("livestock_health_records")
+    .select("*")
+    .order("record_date", { ascending: false });
+
+  if (error) {
+    throw new Error(`Gagal memuat riwayat kesehatan: ${error.message}`);
+  }
+
+  return data ?? [];
+}
+
+export async function getLivestockDeathRecords(): Promise<
+  LivestockDeathRecordRow[]
+> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("livestock_death_records")
+    .select("*")
+    .order("death_date", { ascending: false });
+
+  if (error) {
+    throw new Error(`Gagal memuat data kematian ternak: ${error.message}`);
+  }
+
+  return data ?? [];
 }

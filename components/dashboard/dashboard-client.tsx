@@ -18,34 +18,16 @@ import { DataSectionHeading } from "@/components/ui/data-section-heading";
 import { ErrorState } from "@/components/ui/error-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { SummaryCard, SummaryCards } from "@/components/ui/summary-card";
-import { getDashboardData } from "@/lib/dashboard";
-import type {
-  FeedInventoryTransaction,
-  FeedPurchase,
-  FeedType,
-} from "@/lib/feed";
+import type { DashboardData } from "@/lib/dashboard";
 import { formatCurrency, formatNumber } from "@/lib/format";
-import type { Sale } from "@/lib/products";
 
 interface DashboardClientProps {
-  sales: Sale[];
-  feedTypes: FeedType[];
-  feedPurchases: FeedPurchase[];
-  feedTransactions: FeedInventoryTransaction[];
+  data: DashboardData;
+  updatedAt: string;
 }
 
-export function DashboardClient({
-  sales,
-  feedTypes,
-  feedPurchases,
-  feedTransactions,
-}: DashboardClientProps) {
+export function DashboardClient({ data, updatedAt }: DashboardClientProps) {
   const [viewState, setViewState] = useState<TableViewState>("data");
-  const data = getDashboardData(sales, {
-    feedTypes,
-    feedPurchases,
-    feedTransactions,
-  });
 
   const forceEmpty = viewState === "empty";
   const attention = forceEmpty ? [] : data.attention;
@@ -61,9 +43,7 @@ export function DashboardClient({
             <TableStatePreview value={viewState} onChange={setViewState} />
           }
         />
-        <p className="text-xs text-subtle">
-          Data diperbarui: 24 Sep 2026, 09:30
-        </p>
+        <p className="text-xs text-subtle">Data diperbarui: {updatedAt}</p>
       </div>
 
       {viewState === "loading" ? (

@@ -44,30 +44,56 @@ export async function getEggCollectionRecords(): Promise<
 export async function getHatcheryBatches(): Promise<HatcheryBatch[]> {
   const supabase = await createClient();
 
-  const { data, error } = await supabase
-    .from("hatchery_batches")
-    .select("*")
-    .order("created_at", { ascending: false });
+  const [batchesResult, speciesResult] = await Promise.all([
+    supabase
+      .from("hatchery_batches")
+      .select("*")
+      .order("created_at", { ascending: false }),
+    supabase.from("livestock_species").select("id, name, code"),
+  ]);
 
-  if (error) {
-    throw new Error(`Gagal memuat data batch penetasan: ${error.message}`);
+  if (batchesResult.error) {
+    throw new Error(
+      `Gagal memuat data batch penetasan: ${batchesResult.error.message}`,
+    );
+  }
+  if (speciesResult.error) {
+    throw new Error(
+      `Gagal memuat jenis ternak: ${speciesResult.error.message}`,
+    );
   }
 
-  if (!data) {
-    return [];
-  }
+  const speciesById = new Map(
+    (speciesResult.data ?? []).map((species) => [species.id, species]),
+  );
 
-  return data.map((batch) => {
+  return (batchesResult.data ?? []).map((batch) => {
     if (!isHatcheryBatchStatus(batch.status)) {
       throw new Error(
-        `Status batch "${batch.batch_code}" tidak valid: ${
+        `Status batch "${batch.batch_code ?? batch.id}" tidak valid: ${
           batch.status ?? "null"
         }`,
       );
     }
 
+    const species = speciesById.get(batch.species_id);
+    if (!species) {
+      throw new Error("Jenis ternak untuk batch ini tidak ditemukan.");
+    }
+
+    const derivedCode = `${species.code}-${batch.start_date.slice(
+      0,
+      4,
+    )}-${String(batch.id).padStart(3, "0")}`;
+
     return {
       ...batch,
+      batch_code:
+        batch.batch_code && batch.batch_code.trim().length > 0
+          ? batch.batch_code
+          : derivedCode,
+      species_name: species.name,
+      species_code: species.code,
       status: batch.status,
     };
   });
@@ -90,6 +116,7 @@ export async function getHatcheryBatch(
       species_id,
       start_date,
       egg_quantity,
+      expected_hatch_date,
       status,
       notes,
       created_at,
@@ -183,6 +210,21 @@ export async function getResultsByBatch(
     .from("hatchery_result")
     .select("*")
     .eq("batch_id", batchId);
+
+  if (error) {
+    throw new Error(`Gagal memuat hasil penetasan: ${error.message}`);
+  }
+
+  return data ?? [];
+}
+
+export async function getHatcheryResults(): Promise<HatcheryResult[]> {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("hatchery_result")
+    .select("*")
+    .order("hatch_date", { ascending: false });
 
   if (error) {
     throw new Error(`Gagal memuat hasil penetasan: ${error.message}`);

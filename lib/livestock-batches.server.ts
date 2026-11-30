@@ -1,24 +1,36 @@
 /**
  * Server-only data access for `livestock_batches`.
  *
- * Never import this module from a Client Component ("use client") — it pulls in
+ * Never import this module from a Client Component ("use client") - it pulls in
  * `next/headers` through the Supabase server client. Server Components and
  * Server Actions should fetch data here and pass it down as props instead.
- *
- * The client-safe types/value (`LivestockBatch`, `livestockBatches`) live in
- * `./livestock-batches`, which must stay free of server-only imports.
  */
 
 import { createClient } from "@/lib/supabase/server";
 import type { Tables } from "@/lib/supabase/types";
 
+import type {
+  AcquisitionType,
+  LivestockStatus,
+} from "./livestock";
+import type { LivestockBatch } from "./livestock-batches";
+
 export type LivestockBatchRow = Tables<"livestock_batches">;
+
+function mapBatch(row: LivestockBatchRow): LivestockBatch {
+  return {
+    ...row,
+    acquisition_date: row.acquisition_date ?? "",
+    acquisition_type: (row.acquisition_type as AcquisitionType | null) ?? "born",
+    status: (row.status as LivestockStatus) ?? "active",
+  };
+}
 
 /**
  * Mengambil semua data batch ternak dari database.
  * Query error dilempar agar ditangani oleh error boundary halaman.
  */
-export async function getLivestockBatches(): Promise<LivestockBatchRow[]> {
+export async function getLivestockBatches(): Promise<LivestockBatch[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("livestock_batches")
@@ -29,7 +41,7 @@ export async function getLivestockBatches(): Promise<LivestockBatchRow[]> {
     throw new Error(`Gagal memuat data batch ternak: ${error.message}`);
   }
 
-  return data ?? [];
+  return (data ?? []).map(mapBatch);
 }
 
 /**
@@ -38,7 +50,7 @@ export async function getLivestockBatches(): Promise<LivestockBatchRow[]> {
  */
 export async function getBatchById(
   id: string | number,
-): Promise<LivestockBatchRow | null> {
+): Promise<LivestockBatch | null> {
   const numericId = Number(id);
   if (!Number.isInteger(numericId) || numericId <= 0) return null;
 
@@ -53,5 +65,5 @@ export async function getBatchById(
     throw new Error(`Gagal memuat batch ternak: ${error.message}`);
   }
 
-  return data;
+  return data ? mapBatch(data) : null;
 }

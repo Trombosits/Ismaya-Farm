@@ -3,24 +3,40 @@
 import Link from "next/link";
 
 import { Section, SectionHeader } from "@/components/ui/section";
-import {
-  getBreedName,
-  getChildrenOf,
-  getLivestockById,
-  type Livestock,
+import type {
+  Livestock,
+  LivestockBreed,
 } from "@/lib/livestock";
 
-function RelationReference({ id }: { id: string | null }) {
-  const animal = id ? getLivestockById(id) : undefined;
+function breedName(id: string | number | null, breeds: LivestockBreed[]) {
+  if (id === null) return "-";
+  return breeds.find((entry) => String(entry.id) === String(id))?.name ?? "-";
+}
+
+function RelationReference({
+  id,
+  livestock,
+  breeds,
+}: {
+  id: string | number | null;
+  livestock: Livestock[];
+  breeds: LivestockBreed[];
+}) {
+  const animal =
+    id === null
+      ? undefined
+      : livestock.find((entry) => String(entry.id) === String(id));
+
   if (!animal) {
     return <span className="text-sm text-muted">Tidak tercatat</span>;
   }
+
   return (
     <Link
       href={`/livestock/${animal.id}`}
       className="text-sm font-medium text-brand-700 hover:underline"
     >
-      {animal.tag_code} — {getBreedName(animal.breed_id)}
+      {animal.tag_code} - {breedName(animal.breed_id, breeds)}
     </Link>
   );
 }
@@ -28,22 +44,38 @@ function RelationReference({ id }: { id: string | null }) {
 function RelationBox({
   label,
   id,
+  livestock,
+  breeds,
 }: {
   label: string;
-  id: string | null;
+  id: string | number | null;
+  livestock: Livestock[];
+  breeds: LivestockBreed[];
 }) {
   return (
     <div className="flex flex-col gap-2 rounded-md border border-border bg-surface px-3.5 py-3">
       <span className="text-[11px] font-semibold tracking-wider text-subtle uppercase">
         {label}
       </span>
-      <RelationReference id={id} />
+      <RelationReference id={id} livestock={livestock} breeds={breeds} />
     </div>
   );
 }
 
-export function GenealogyTab({ animal }: { animal: Livestock }) {
-  const children = getChildrenOf(animal.id);
+export function GenealogyTab({
+  animal,
+  livestock,
+  breeds,
+}: {
+  animal: Livestock;
+  livestock: Livestock[];
+  breeds: LivestockBreed[];
+}) {
+  const children = livestock.filter(
+    (entry) =>
+      String(entry.mother_id) === String(animal.id) ||
+      String(entry.father_id) === String(animal.id),
+  );
 
   return (
     <Section>
@@ -53,8 +85,18 @@ export function GenealogyTab({ animal }: { animal: Livestock }) {
       />
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <RelationBox label="Induk Betina" id={animal.mother_id} />
-        <RelationBox label="Induk Jantan" id={animal.father_id} />
+        <RelationBox
+          label="Induk Betina"
+          id={animal.mother_id}
+          livestock={livestock}
+          breeds={breeds}
+        />
+        <RelationBox
+          label="Induk Jantan"
+          id={animal.father_id}
+          livestock={livestock}
+          breeds={breeds}
+        />
       </div>
 
       <div className="flex flex-col gap-2">
@@ -77,7 +119,7 @@ export function GenealogyTab({ animal }: { animal: Livestock }) {
                     {child.tag_code}
                   </span>
                   <span className="text-xs text-muted">
-                    {getBreedName(child.breed_id)}
+                    {breedName(child.breed_id, breeds)}
                   </span>
                 </Link>
               </li>

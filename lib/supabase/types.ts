@@ -65,3 +65,11 @@ export type PurchaseUpdate = TablesUpdate<"purchases">;
 export type PurchaseItemRow = Tables<"purchase_item">;
 export type PurchaseItemInsert = TablesInsert<"purchase_item">;
 export type PurchaseItemUpdate = TablesUpdate<"purchase_item">;
+
+export type HealthRecordRow = Tables<"livestock_health_records">;
+export type LivestockDeathRecordRow = Tables<"livestock_death_records">;
+export type ReproductionRecordRow = Tables<"livestock_reproduction_records">;
+export type BirthRecordRow = Tables<"birth_records">;
+export type EggCollectionRow = Tables<"egg_collection_records">;
+export type HatcheryResultRow = Tables<"hatchery_result">;
+export type LivestockBatchRow = Tables<"livestock_batches">;

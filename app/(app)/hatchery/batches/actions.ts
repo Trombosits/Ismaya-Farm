@@ -75,6 +75,7 @@ export async function getHatcheryBatches() {
       species_id,
       start_date,
       egg_quantity,
+      expected_hatch_date,
       status,
       notes,
       created_at,

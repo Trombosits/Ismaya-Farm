@@ -1,9 +1,8 @@
 /**
  * Dashboard aggregation.
  *
- * Livestock/reproduction/health numbers still derive from local reference data;
- * feed figures are supplied by the server from Supabase. No value here is a
- * stored aggregate.
+ * Pure function: every figure is derived from data passed in by the Dashboard
+ * Server Component (sourced from Supabase). No stored aggregate, no mock data.
  */
 
 import {
@@ -13,22 +12,25 @@ import {
   type FeedPurchase,
   type FeedType,
 } from "./feed";
-import {
-  getBreedName,
-  getLivestockById,
-  healthRecordList,
-  livestockList,
+import type { HatcheryBatch } from "./hatchery";
+import type {
+  Livestock,
+  LivestockBreed,
 } from "./livestock";
-import { livestockBatches } from "./livestock-batches";
+import type { LivestockBatch } from "./livestock-batches";
 import type { Sale } from "./products";
-import { birthRecords, reproductionRecords } from "./reproduction";
-//import { eggCollectionRecords, hatcheryBatches } from "./hatchery";
 import {
   aggregateByMonth,
+  currentMonthKey,
   DEFAULT_PERIOD,
   resolvePeriod,
-  REFERENCE_DATE,
 } from "./reports";
+import type {
+  BirthRecordRow,
+  EggCollectionRow,
+  HealthRecordRow,
+  ReproductionRecordRow,
+} from "./supabase/types";
 
 export type AttentionSeverity = "critical" | "warning" | "info";
 
@@ -69,14 +71,34 @@ export interface DashboardData {
   salesTrend: { label: string; value: number }[];
 }
 
-function toDate(iso: string): Date {
-  const [year, month, day] = iso.split("-").map(Number);
-  return new Date(year, month - 1, day);
+export interface DashboardInput {
+  sales: Sale[];
+  feedTypes: FeedType[];
+  feedPurchases: FeedPurchase[];
+  feedTransactions: FeedInventoryTransaction[];
+  livestock: Livestock[];
+  batches: LivestockBatch[];
+  breeds: LivestockBreed[];
+  healthRecords: HealthRecordRow[];
+  reproductionRecords: ReproductionRecordRow[];
+  birthRecords: BirthRecordRow[];
+  eggCollections: EggCollectionRow[];
+  hatcheryBatches: HatcheryBatch[];
 }
 
-function relativeFromReference(iso: string): string {
+function toIsoDate(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function relativeFromNow(iso: string, now: Date): string {
+  const [year, month, day] = iso.slice(0, 10).split("-").map(Number);
+  const target = new Date(year, month - 1, day);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const diff = Math.round(
-    (REFERENCE_DATE.getTime() - toDate(iso).getTime()) / 86_400_000,
+    (today.getTime() - target.getTime()) / 86_400_000,
   );
   if (diff <= 0) return "Hari ini";
   if (diff === 1) return "Kemarin";
@@ -90,37 +112,48 @@ function minIso(candidates: string[]): string | null {
   );
 }
 
-export interface DashboardFeedData {
-  feedTypes: FeedType[];
-  feedPurchases: FeedPurchase[];
-  feedTransactions: FeedInventoryTransaction[];
+function formatShort(iso: string): string {
+  const [year, month, day] = iso.split("-").map(Number);
+  const monthShort = new Intl.DateTimeFormat("id-ID", {
+    month: "short",
+  }).format(new Date(year, month - 1, day));
+  return `${day} ${monthShort}`;
 }
 
 export function getDashboardData(
-  sales: Sale[],
-  feed: DashboardFeedData,
+  input: DashboardInput,
+  now: Date = new Date(),
 ): DashboardData {
-  const referenceIso = `${REFERENCE_DATE.getFullYear()}-${String(
-    REFERENCE_DATE.getMonth() + 1,
-  ).padStart(2, "0")}-${String(REFERENCE_DATE.getDate()).padStart(2, "0")}`;
-  const currentMonth = referenceIso.slice(0, 7);
+  const todayIso = toIsoDate(now);
+  const currentMonth = currentMonthKey(now);
 
-  const livestockTotal = livestockList.length;
-  const livestockActive = livestockList.filter(
+  const breedById = new Map(
+    input.breeds.map((entry) => [String(entry.id), entry]),
+  );
+  const animalById = new Map(
+    input.livestock.map((entry) => [String(entry.id), entry]),
+  );
+  const breedName = (id: string | number | null) =>
+    id === null ? "-" : (breedById.get(String(id))?.name ?? "-");
+  const animalTag = (id: string | number | null) =>
+    id === null ? "-" : (animalById.get(String(id))?.tag_code ?? "-");
+
+  const livestockTotal = input.livestock.length;
+  const livestockActive = input.livestock.filter(
     (animal) => animal.status === "active",
   ).length;
 
-  const batchPopulation = livestockBatches.reduce(
+  const batchPopulation = input.batches.reduce(
     (sum, batch) => sum + batch.quantity,
     0,
   );
-  const batchActive = livestockBatches.filter(
+  const batchActive = input.batches.filter(
     (batch) => batch.status === "active",
   ).length;
 
-  const stockMap = computeStockMap(feed.feedTransactions);
-  const feedTypeCount = feed.feedTypes.length;
-  const feedBelowMinimum = feed.feedTypes.filter((feedType) => {
+  const stockMap = computeStockMap(input.feedTransactions);
+  const feedTypeCount = input.feedTypes.length;
+  const feedBelowMinimum = input.feedTypes.filter((feedType) => {
     const status = getStockStatus(
       stockMap.get(feedType.id) ?? 0,
       feedType.minimum_stock,
@@ -128,7 +161,7 @@ export function getDashboardData(
     return status === "below";
   }).length;
 
-  const salesInMonth = sales.filter((sale) =>
+  const salesInMonth = input.sales.filter((sale) =>
     sale.sale_date.startsWith(currentMonth),
   );
   const salesCount = salesInMonth.length;
@@ -137,33 +170,40 @@ export function getDashboardData(
     0,
   );
 
-  const activeMating = reproductionRecords.filter(
+  const activeMating = input.reproductionRecords.filter(
     (record) => record.status === "ongoing",
   ).length;
-  const pregnant = reproductionRecords.filter(
+  const pregnant = input.reproductionRecords.filter(
     (record) => record.status === "pregnant",
   ).length;
-  const upcomingBirths = reproductionRecords
-    .map((record) => record.expected_birth_date)
+  const nearestExpected = minIso(
+    input.reproductionRecords
+      .map((record) => record.expected_birth_date)
+      .filter((value): value is string => value !== null && value >= todayIso),
+  );
+
+  const runningBatches = input.hatcheryBatches.filter(
+    (batch) => batch.status === "incubating",
+  );
+  const eggsCollected = input.eggCollections.reduce(
+    (sum, record) => sum + record.quantity,
+    0,
+  );
+  const nearestHatchBatch = runningBatches
     .filter(
-      (value): value is string => value !== null && value >= referenceIso,
-    );
-  const nearestExpected = minIso(upcomingBirths);
+      (batch) =>
+        batch.expected_hatch_date !== null &&
+        batch.expected_hatch_date >= todayIso,
+    )
+    .sort((a, b) =>
+      (a.expected_hatch_date ?? "") < (b.expected_hatch_date ?? "") ? -1 : 1,
+    )[0];
 
-  // const runningBatches = hatcheryBatches.filter(
-  //   (batch) => batch.status === "incubating",
-  // );
-  // const eggsCollected = eggCollectionRecords.reduce(
-  //   (sum, record) => sum + record.quantity,
-  //   0,
-  // );
-  // const nearestHatchBatch = runningBatches
-  //   .filter((batch) => batch.expected_hatch_date >= referenceIso)
-  //   .sort((a, b) => (a.expected_hatch_date < b.expected_hatch_date ? -1 : 1))[0];
-
-  const healthCutoff = new Date(REFERENCE_DATE.getTime() - 30 * 86_400_000);
-  const recentHealthCount = healthRecordList.filter(
-    (record) => toDate(record.record_date) >= healthCutoff,
+  const healthCutoff = toIsoDate(
+    new Date(now.getTime() - 30 * 86_400_000),
+  );
+  const recentHealthCount = input.healthRecords.filter(
+    (record) => record.record_date >= healthCutoff,
   ).length;
 
   const severityWeight: Record<AttentionSeverity, number> = {
@@ -183,16 +223,16 @@ export function getDashboardData(
       href: "/feed/inventory",
     });
   }
-  // if (nearestHatchBatch) {
-  //   attention.push({
-  //     id: "hatchery",
-  //     severity: "warning",
-  //     title: "Penetasan",
-  //     description: `Batch ${nearestHatchBatch.batch_code} mendekati tanggal perkiraan menetas.`,
-  //     actionLabel: "Lihat Batch",
-  //     href: `/hatchery/batches/${nearestHatchBatch.id}`,
-  //   });
-  // }
+  if (nearestHatchBatch) {
+    attention.push({
+      id: "hatchery",
+      severity: "warning",
+      title: "Penetasan",
+      description: `Batch ${nearestHatchBatch.batch_code} mendekati tanggal perkiraan menetas.`,
+      actionLabel: "Lihat Batch",
+      href: `/hatchery/batches/${nearestHatchBatch.id}`,
+    });
+  }
   if (activeMating > 0 || pregnant > 0) {
     attention.push({
       id: "reproduction",
@@ -224,24 +264,23 @@ export function getDashboardData(
     reference: string;
   }[] = [];
 
-  for (const animal of livestockList) {
+  for (const animal of input.livestock) {
     rawActivities.push({
       id: `livestock-${animal.id}`,
       date: animal.created_at,
       title: "Ternak ditambahkan",
-      reference: `${animal.tag_code} — ${getBreedName(animal.breed_id)}`,
+      reference: `${animal.tag_code} - ${breedName(animal.breed_id)}`,
     });
   }
-  for (const record of healthRecordList) {
-    const animal = getLivestockById(record.livestock_id);
+  for (const record of input.healthRecords) {
     rawActivities.push({
       id: `health-${record.id}`,
       date: record.record_date,
       title: "Pemeriksaan kesehatan dicatat",
-      reference: `${animal?.tag_code ?? "—"} — ${record.condition}`,
+      reference: `${animalTag(record.livestock_id)} - ${record.condition ?? "-"}`,
     });
   }
-  for (const purchase of feed.feedPurchases) {
+  for (const purchase of input.feedPurchases) {
     rawActivities.push({
       id: `feed-${purchase.id}`,
       date: purchase.purchase_date,
@@ -249,45 +288,44 @@ export function getDashboardData(
       reference: purchase.invoice_number || "Tanpa invoice",
     });
   }
-  for (const sale of sales) {
+  for (const sale of input.sales) {
     rawActivities.push({
       id: `sale-${sale.id}`,
       date: sale.sale_date,
       title: "Penjualan dibuat",
-      reference: sale.invoice_number,
+      reference: sale.invoice_number || "Tanpa invoice",
     });
   }
-  for (const birth of birthRecords) {
-    const mother = getLivestockById(birth.mother_id);
+  for (const birth of input.birthRecords) {
     rawActivities.push({
       id: `birth-${birth.id}`,
       date: birth.birth_date,
       title: "Kelahiran dicatat",
-      reference: `${mother?.tag_code ?? "—"} — ${birth.number_of_offspring} anak`,
+      reference: `${animalTag(birth.mother_id)} - ${birth.number_of_offspring} anak`,
     });
   }
-  // for (const batch of hatcheryBatches) {
-  //   rawActivities.push({
-  //     id: `hatch-${batch.id}`,
-  //     date: batch.start_date,
-  //     title: "Batch penetasan dimulai",
-  //     reference: batch.batch_code,
-  //   });
-  // }
+  for (const batch of input.hatcheryBatches) {
+    rawActivities.push({
+      id: `hatch-${batch.id}`,
+      date: batch.start_date,
+      title: "Batch penetasan dimulai",
+      reference: batch.batch_code,
+    });
+  }
 
   const activities = rawActivities
     .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
     .slice(0, 7)
     .map((activity) => ({
       id: activity.id,
-      relative: relativeFromReference(activity.date),
+      relative: relativeFromNow(activity.date, now),
       title: activity.title,
       reference: activity.reference,
     }));
 
-  const trendRange = resolvePeriod(DEFAULT_PERIOD);
+  const trendRange = resolvePeriod(DEFAULT_PERIOD, now);
   const salesTrend = aggregateByMonth(
-    sales,
+    input.sales,
     (sale) => sale.sale_date,
     trendRange,
     (sale) => sale.total_amount,
@@ -309,32 +347,19 @@ export function getDashboardData(
       { label: "Sedang bunting", value: String(pregnant) },
       {
         label: "Perkiraan kelahiran terdekat",
-        value: nearestExpected ? formatShort(nearestExpected) : "—",
+        value: nearestExpected ? formatShort(nearestExpected) : "-",
       },
     ],
     hatchery: [
-      { label: "Batch berjalan", value: "—" },
-      { label: "Telur dikumpulkan", value: "—" },
-      { label: "Perkiraan menetas terdekat", value: "—" },
+      { label: "Batch berjalan", value: String(runningBatches.length) },
+      { label: "Telur dikumpulkan", value: String(eggsCollected) },
+      {
+        label: "Perkiraan menetas terdekat",
+        value: nearestHatchBatch?.expected_hatch_date
+          ? formatShort(nearestHatchBatch.expected_hatch_date)
+          : "-",
+      },
     ],
-    // hatchery: [
-    //   { label: "Batch berjalan", value: String(runningBatches.length) },
-    //   { label: "Telur dikumpulkan", value: String(eggsCollected) },
-    //   {
-    //     label: "Perkiraan menetas terdekat",
-    //     value: nearestHatchBatch
-    //       ? formatShort(nearestHatchBatch.expected_hatch_date)
-    //       : "—",
-    //   },
-    // ],
     salesTrend,
   };
-}
-
-function formatShort(iso: string): string {
-  const [year, month, day] = iso.split("-").map(Number);
-  const monthShort = new Intl.DateTimeFormat("id-ID", {
-    month: "short",
-  }).format(new Date(year, month - 1, day));
-  return `${day} ${monthShort}`;
 }

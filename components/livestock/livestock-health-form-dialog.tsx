@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
@@ -27,17 +28,11 @@ export function LivestockHealthFormDialog({
 }: LivestockHealthFormDialogProps) {
   const isEdit = mode === "edit";
   const formId = "livestock-health-form";
-  
+  const router = useRouter();
+
   const formRef = useRef<HTMLFormElement>(null);
   const [isPending, startTransition] = useTransition();
   const [state, setState] = useState<ActionState | null>(null);
-
-  // RESET STATE: Bersihkan pesan error setiap kali dialog dibuka kembali
-  useEffect(() => {
-    if (open) {
-      setState(null);
-    }
-  }, [open]);
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -62,6 +57,7 @@ export function LivestockHealthFormDialog({
 
       // Hanya tutup dialog jika operasi ke database sukses
       if (result.ok) {
+        router.refresh();
         onClose();
       }
     });

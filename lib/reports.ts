@@ -165,7 +165,10 @@ export interface DateRange {
   to: string;
 }
 
-export function resolvePeriod(period: ReportPeriod): DateRange {
+export function resolvePeriod(
+  period: ReportPeriod,
+  now: Date = new Date(),
+): DateRange {
   if (period.preset === "custom") {
     return {
       from: period.from || "0000-01-01",
@@ -173,7 +176,7 @@ export function resolvePeriod(period: ReportPeriod): DateRange {
     };
   }
 
-  const reference = REFERENCE_DATE;
+  const reference = now;
   const end = new Date(reference.getFullYear(), reference.getMonth() + 1, 0);
 
   let start: Date;
@@ -203,6 +206,11 @@ export function withinRange(
 ): boolean {
   if (!iso) return false;
   return iso >= range.from && iso <= range.to;
+}
+
+/** Current calendar month as `YYYY-MM` (for "this month" summaries). */
+export function currentMonthKey(now: Date = new Date()): string {
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 }
 
 export function monthKeysBetween(from: string, to: string): string[] {

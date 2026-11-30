@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
@@ -44,24 +44,12 @@ export function ResultFormDialog({
 
   const [hatchDate, setHatchDate] = useState(record?.hatch_date ?? "");
 
-  const [hatchedCount, setHatchedCount] = useState("0");
-  const [failedCount, setFailedCount] = useState("0");
-
-  useEffect(() => {
-    if (!open) return;
-
-    if (mode === "create") {
-      setHatchDate("");
-      setHatchedCount("0");
-      setFailedCount("0");
-    } else if (record) {
-      setHatchDate(record.hatch_date);
-      setHatchedCount(String(record.hatched_count ?? 0));
-      setFailedCount(String(record.failed_count ?? 0));
-    }
-
-    setErrorMessage("");
-  }, [open, mode, record]);
+  const [hatchedCount, setHatchedCount] = useState(
+    record ? String(record.hatched_count ?? 0) : "0",
+  );
+  const [failedCount, setFailedCount] = useState(
+    record ? String(record.failed_count ?? 0) : "0",
+  );
 
   const hatchedNumber = Number(hatchedCount || 0);
   const failedNumber = Number(failedCount || 0);

@@ -35,9 +35,14 @@ export default async function HealthPage() {
     ),
   );
 
+  const initialRecords = (healthRecords ?? []).map((record) => ({
+    ...record,
+    condition: record.condition ?? "",
+  }));
+
   return (
     <HealthClient
-      initialRecords={healthRecords ?? []}
+      initialRecords={initialRecords}
       livestockList={livestock}
       conditions={uniqueConditions}
       speciesList={species}

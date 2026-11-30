@@ -50,7 +50,7 @@ export function BreedsList({
     const matchesQuery =
       normalized.length === 0 ||
       breed.name.toLowerCase().includes(normalized) ||
-      breed.code.toLowerCase().includes(normalized) ||
+      (breed.code ?? "").toLowerCase().includes(normalized) ||
       speciesName.toLowerCase().includes(normalized);
     const matchesSpecies =
       speciesFilter === "all" || breed.species_id === Number(speciesFilter);
@@ -158,7 +158,9 @@ export function BreedsList({
           <TBody>
             {rows.map((breed) => (
               <TR key={breed.id}>
-                <TD className="font-mono text-xs text-muted">{breed.code}</TD>
+                <TD className="font-mono text-xs text-muted">
+                  {breed.code ?? "—"}
+                </TD>
                 <TD className="font-medium">{breed.name}</TD>
                 <TD className="text-muted">
                   {speciesNameById.get(breed.species_id) ?? "—"}

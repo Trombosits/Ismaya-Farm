@@ -7,16 +7,40 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Section, SectionHeader } from "@/components/ui/section";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
-import { formatDate, type Livestock } from "@/lib/livestock";
+import {
+  formatDate,
+  type Livestock,
+  type LivestockBreed,
+  type LivestockSpecies,
+} from "@/lib/livestock";
 import {
   REPRODUCTION_STATUS_BADGE,
   REPRODUCTION_STATUS_LABEL,
-  getReproductionByLivestock,
+  type ReproductionStatus,
 } from "@/lib/reproduction";
+import type { ReproductionRecordRow } from "@/lib/supabase/types";
 
-export function ReproductionTab({ animal }: { animal: Livestock }) {
+interface Props {
+  animal: Livestock;
+  records: ReproductionRecordRow[];
+  livestock: Livestock[];
+  species: LivestockSpecies[];
+  breeds: LivestockBreed[];
+}
+
+const statusLabel = (status: string) =>
+  REPRODUCTION_STATUS_LABEL[status as ReproductionStatus] ?? status;
+const statusBadge = (status: string) =>
+  REPRODUCTION_STATUS_BADGE[status as ReproductionStatus] ?? "neutral";
+
+export function ReproductionTab({
+  animal,
+  records,
+  livestock,
+  species,
+  breeds,
+}: Props) {
   const router = useRouter();
-  const records = getReproductionByLivestock(animal.id);
 
   return (
     <Section>
@@ -54,41 +78,45 @@ export function ReproductionTab({ animal }: { animal: Livestock }) {
           </THead>
           <TBody>
             {records.map((record) => {
-              const isFemale = record.female_livestock_id === animal.id;
+              const isFemale =
+                String(record.female_livestock_id) === String(animal.id);
               const partnerId = isFemale
                 ? record.male_livestock_id
                 : record.female_livestock_id;
               return (
                 <TR key={record.id}>
                   <TD>
-                    <LivestockCell id={partnerId} />
+                    <LivestockCell
+                      id={partnerId}
+                      livestockList={livestock}
+                      speciesList={species}
+                      breedList={breeds}
+                    />
                   </TD>
                   <TD>{isFemale ? "Betina" : "Jantan"}</TD>
                   <TD className="whitespace-nowrap text-xs text-muted">
                     {formatDate(record.mating_date)}
                   </TD>
                   <TD className="hidden whitespace-nowrap text-xs text-muted md:table-cell">
-                    {record.pregnancy_date
-                      ? formatDate(record.pregnancy_date)
-                      : "—"}
+                    {formatDate(record.pregnancy_date)}
                   </TD>
                   <TD className="hidden whitespace-nowrap text-xs text-muted lg:table-cell">
-                    {record.expected_birth_date
-                      ? formatDate(record.expected_birth_date)
-                      : "—"}
+                    {formatDate(record.expected_birth_date)}
                   </TD>
                   <TD className="hidden whitespace-nowrap text-xs text-muted lg:table-cell">
-                    {record.actual_birth_date
-                      ? formatDate(record.actual_birth_date)
-                      : "—"}
+                    {formatDate(record.actual_birth_date)}
                   </TD>
                   <TD>
-                    <Badge variant={REPRODUCTION_STATUS_BADGE[record.status]}>
-                      {REPRODUCTION_STATUS_LABEL[record.status]}
-                    </Badge>
+                    {record.status ? (
+                      <Badge variant={statusBadge(record.status)}>
+                        {statusLabel(record.status)}
+                      </Badge>
+                    ) : (
+                      <span className="text-muted">-</span>
+                    )}
                   </TD>
                   <TD className="hidden max-w-48 truncate text-xs text-muted lg:table-cell">
-                    {record.notes || "—"}
+                    {record.notes || "-"}
                   </TD>
                 </TR>
               );

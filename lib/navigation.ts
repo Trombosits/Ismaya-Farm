@@ -197,15 +197,4 @@ export const navigation: NavGroup[] = [
             },
         ],
     },
-    {
-        label: "Pengaturan",
-        items: [
-            {
-                label: "Pengguna",
-                href: "/pengguna",
-                icon: Users,
-                status: "coming-soon",
-            },
-        ],
-    },
 ];
