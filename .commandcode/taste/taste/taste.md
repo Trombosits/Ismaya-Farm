@@ -1,4 +1,5 @@
 # Taste
+
 - Expects the agent to read the referenced implementation guide/panduan document before starting any work on the task. Confidence: 0.55
 - Wants work kept strictly within the layer/files/modules specified: when asked to fix back-end logic, do not touch UI/front-end (`.tsx`) files; when asked to migrate one module (e.g. produk/penjualan), leave neighbouring modules (e.g. laporan) untouched — confirm before expanding scope to other files. Confidence: 0.9
 - Prefers searchable select components (searchable by tag code, species, breed) over native `<select>` for livestock pickers, and expects a UI pattern introduced in one module to be applied consistently to the equivalent field in other modules (e.g. after the single "Tambah Ternak" tag-code field was changed, explicitly asked for the bulk add form to follow the same pattern; do not assume a change is single-form-only). Confidence: 0.8
@@ -6,4 +7,6 @@
 - Prefers the supplier field to be free-text typed input (as in the Pembelian module) rather than a `<select>` bound to a supplier master table, and expects the same field in a sibling module (e.g. Tambah Pembelian Pakan) to mirror the existing module's behavior. Confidence: 0.7
 - The live database is the source of truth for names/structure: when the init migration or assumed schema disagrees with the remote DB (e.g. `feed_purchases_items` vs `feed_purchase_items`), expects the code and migrations to follow the real remote names. Confidence: 0.6
 - Pushes back on unnecessary tooling/access escalation: questions why the CLI (or other infrastructure step) is needed at all, and expects the agent to first verify what a previous session already applied/left in place instead of re-running remote operations blind. Confidence: 0.55
+- Prefers generated identifiers (Tag Code, Batch Code) to be a fixed, non-editable prefix (e.g. `Batch-`) plus a user-editable sequence number; corrects the assistant when the prefix is derived from related data such as the species code. Confidence: 0.6
+- Livestock batch records are only valid for laying (teleur) species: species selection for a batch must be restricted to `LAY_EGG`, while species that give birth are managed as individual livestock. Confidence: 0.6
 - Dislikes components/pages relying on imported mock or dummy data; expects real Supabase-backed data instead (explicitly asks for back-end logic plus removal of "frontend-only reference data" mocks), with components kept data-driven (lists such as species, breeds, livestock received via props from the parent). Confidence: 0.9

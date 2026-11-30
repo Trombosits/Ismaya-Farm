@@ -5,7 +5,36 @@
  * No persistence layer exists.
  */
 
-import type { AcquisitionType, LivestockStatus } from "./livestock";
+import type {
+  AcquisitionType,
+  LivestockSpecies,
+  LivestockStatus,
+  ReproductionType,
+} from "./livestock";
+
+/**
+ * Batch ternak hanya untuk jenis ternak bertelur (LAY_EGG). Jenis ternak yang
+ * melahirkan dikelola sebagai ternak individu.
+ */
+export const BATCH_REPRODUCTION_TYPE: ReproductionType = "LAY_EGG";
+
+/** Apakah jenis ternak boleh dipakai untuk batch (hanya LAY_EGG). */
+export function isBatchSpecies(
+  species: Pick<LivestockSpecies, "reproduction_types">,
+): boolean {
+  return species.reproduction_types === BATCH_REPRODUCTION_TYPE;
+}
+
+/**
+ * Prefix tetap Batch Code. Bagian ini terkunci di form; pengguna hanya
+ * menentukan nomor urutnya (mis. `BATCH-001`).
+ */
+export const BATCH_CODE_PREFIX = "BATCH";
+
+/** Format Batch Code baku: `BATCH` + 6 → `BATCH-006`. */
+export function formatBatchCode(value: number): string {
+  return `${BATCH_CODE_PREFIX}-${String(value).padStart(3, "0")}`;
+}
 
 export interface LivestockBatch {
   id: string | number;
