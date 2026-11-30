@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 
 import { BatchFormDialog } from "@/components/livestock/batch-form-dialog";
@@ -12,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/ui/page-header";
 import { Tabs } from "@/components/ui/tabs";
+import { deleteLivestockBatch } from "@/lib/actions/livestock-batches";
 import type {
   Livestock,
   LivestockBreed,
@@ -39,7 +41,11 @@ export function LivestockPageClient({
   breedList,
   batchList,
 }: LivestockPageClientProps) {
+  const router = useRouter();
   const [tab, setTab] = useState<DataTab>("individu");
+
+  const [deletingBatch, startDeleteBatch] = useTransition();
+  const [deleteBatchError, setDeleteBatchError] = useState("");
 
   const [addOpen, setAddOpen] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
@@ -166,6 +172,7 @@ export function LivestockPageClient({
         <BatchFormDialog
           open
           mode="create"
+          batchList={batchList}
           speciesList={speciesList}
           breedList={breedList}
           onClose={() => setBatchAddOpen(false)}
@@ -177,6 +184,7 @@ export function LivestockPageClient({
           open
           mode="edit"
           batch={batchEditing}
+          batchList={batchList}
           speciesList={speciesList}
           breedList={breedList}
           onClose={() => setBatchEditing(null)}
@@ -190,8 +198,25 @@ export function LivestockPageClient({
           title="Hapus Batch Ternak?"
           description={`Apakah Anda yakin ingin menghapus batch "${batchDeleting.batch_code}"?`}
           confirmLabel="Hapus"
-          onClose={() => setBatchDeleting(null)}
-          onConfirm={() => setBatchDeleting(null)}
+          loading={deletingBatch}
+          error={deleteBatchError}
+          onClose={() => {
+            setBatchDeleting(null);
+            setDeleteBatchError("");
+          }}
+          onConfirm={() => {
+            const target = batchDeleting;
+            setDeleteBatchError("");
+            startDeleteBatch(async () => {
+              const result = await deleteLivestockBatch(Number(target.id));
+              if (result.ok) {
+                setBatchDeleting(null);
+                router.refresh();
+              } else {
+                setDeleteBatchError(result.message);
+              }
+            });
+          }}
         />
       ) : null}
     </div>

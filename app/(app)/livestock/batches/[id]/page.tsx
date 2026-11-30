@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 
 import { BatchDetailClient } from "@/components/livestock/batch-detail-client";
-import { getBatchById } from "@/lib/livestock-batches.server";
+import {
+  getBatchById,
+  getLivestockBatches,
+} from "@/lib/livestock-batches.server";
 import { getBreedList, getSpeciesList } from "@/lib/livestock.server";
 
 export const metadata: Metadata = {
@@ -15,8 +18,9 @@ export default async function LivestockBatchDetailPage({
 }) {
   const { id } = await params;
 
-  const [batch, species, breeds] = await Promise.all([
+  const [batch, batchList, species, breeds] = await Promise.all([
     getBatchById(id),
+    getLivestockBatches(),
     getSpeciesList(),
     getBreedList(),
   ]);
@@ -24,6 +28,7 @@ export default async function LivestockBatchDetailPage({
   return (
     <BatchDetailClient
       batch={batch}
+      batchList={batchList}
       speciesList={species}
       breedList={breeds}
     />
