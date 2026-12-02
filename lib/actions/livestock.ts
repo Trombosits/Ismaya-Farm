@@ -3,7 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { formatTagCode, nextTagNumber } from "@/lib/livestock";
+import {
+  formatTagCode,
+  MAX_BULK_COUNT,
+  nextTagNumber,
+} from "@/lib/livestock";
 import { createClient } from "@/lib/supabase/server";
 
 import type { ActionState } from "./types";
@@ -67,11 +71,21 @@ const optionalTagNumber = z.preprocess(
 
 const livestockSchema = z.object({
   tag_number: optionalTagNumber,
+  tag_manual: z.preprocess(
+    (value) => value === "1" || value === "true" || value === true,
+    z.boolean(),
+  ),
   species_id: requiredId("Jenis ternak wajib dipilih."),
   breed_id: optionalId(),
-  sex: z.enum(["male", "female"], {
-    message: "Jenis kelamin wajib dipilih.",
-  }),
+  sex: z.preprocess(
+    (value) => {
+      const text = String(value ?? "").trim().toLowerCase();
+      return text === "" ? "unknown" : text;
+    },
+    z.enum(["male", "female", "unknown"], {
+      message: "Jenis kelamin tidak valid.",
+    }),
+  ),
   birth_date: optionalDate("Format tanggal lahir tidak valid (YYYY-MM-DD)."),
   acquisition_date: optionalDate(
     "Format tanggal perolehan tidak valid (YYYY-MM-DD).",
@@ -92,9 +106,15 @@ const livestockSchema = z.object({
 const bulkSchema = z.object({
   species_id: requiredId("Jenis ternak wajib dipilih."),
   breed_id: optionalId(),
-  sex: z.enum(["male", "female"], {
-    message: "Jenis kelamin wajib dipilih.",
-  }),
+  sex: z.preprocess(
+    (value) => {
+      const text = String(value ?? "").trim().toLowerCase();
+      return text === "" ? "unknown" : text;
+    },
+    z.enum(["male", "female", "unknown"], {
+      message: "Jenis kelamin tidak valid.",
+    }),
+  ),
   count: z.preprocess(
     (value) => {
       const parsed = Number(value);
@@ -104,7 +124,10 @@ const bulkSchema = z.object({
       .number()
       .int()
       .min(1, "Jumlah minimal 1.")
-      .max(1000, "Jumlah maksimal 1000 per proses massal."),
+      .max(
+        MAX_BULK_COUNT,
+        `Jumlah maksimal ${MAX_BULK_COUNT} per proses massal.`,
+      ),
   ),
   start_number: z.preprocess(
     (value) => {
@@ -147,6 +170,7 @@ function mapWriteError(error: { code?: string; message: string }): ActionState {
 function parse(formData: FormData) {
   return livestockSchema.safeParse({
     tag_number: String(formData.get("tag_number") ?? ""),
+    tag_manual: formData.get("tag_manual"),
     species_id: formData.get("species_id"),
     breed_id: formData.get("breed_id"),
     sex: String(formData.get("sex") ?? ""),
@@ -200,6 +224,30 @@ function buildCode(prefix: string, value: number): string {
   return formatTagCode(prefix, value);
 }
 
+async function isTagCodeTaken(
+  supabase: Supabase,
+  tagCode: string,
+  excludeId?: number,
+): Promise<boolean> {
+  let query = supabase
+    .from("livestock")
+    .select("id")
+    .ilike("tag_code", tagCode)
+    .limit(1);
+
+  if (excludeId !== undefined) {
+    query = query.neq("id", excludeId);
+  }
+
+  const { data, error } = await query;
+
+  if (error) {
+    throw new Error(`Gagal memeriksa tag code: ${error.message}`);
+  }
+
+  return (data ?? []).length > 0;
+}
+
 export async function createLivestock(
   formData: FormData,
 ): Promise<ActionState> {
@@ -212,30 +260,54 @@ export async function createLivestock(
     };
   }
 
-  const { tag_number, ...values } = parsed.data;
+  const { tag_number, tag_manual, ...values } = parsed.data;
   const supabase = await createClient();
-  const tagCode = await resolveTagCode(
-    supabase,
-    tag_number,
-    values.species_id,
-  );
+  const effectiveTagNumber = tag_manual ? tag_number : null;
+  const isAutomatic = effectiveTagNumber === null;
 
-  if (!tagCode) {
-    return {
-      ok: false,
-      message: "Tag code gagal dibuat. Periksa jenis ternak yang dipilih.",
-      fieldErrors: { tag_number: "Tag code gagal dibuat." },
-    };
+  for (let attempt = 0; attempt < (isAutomatic ? 5 : 1); attempt += 1) {
+    const tagCode = await resolveTagCode(
+      supabase,
+      effectiveTagNumber,
+      values.species_id,
+    );
+
+    if (!tagCode) {
+      return {
+        ok: false,
+        message: "Tag code gagal dibuat. Periksa jenis ternak yang dipilih.",
+        fieldErrors: { tag_number: "Tag code gagal dibuat." },
+      };
+    }
+
+    if (!isAutomatic && (await isTagCodeTaken(supabase, tagCode))) {
+      return {
+        ok: false,
+        message: `Tag code ${tagCode} sudah digunakan.`,
+        fieldErrors: { tag_number: `Tag code ${tagCode} sudah digunakan.` },
+      };
+    }
+
+    const { error } = await supabase
+      .from("livestock")
+      .insert({ ...values, tag_code: tagCode });
+
+    if (!error) {
+      revalidatePath("/livestock");
+      return { ok: true };
+    }
+
+    if (error.code !== "23505" || !isAutomatic) {
+      return mapWriteError(error);
+    }
   }
 
-  const { error } = await supabase
-    .from("livestock")
-    .insert({ ...values, tag_code: tagCode });
-
-  if (error) return mapWriteError(error);
-
-  revalidatePath("/livestock");
-  return { ok: true };
+  return {
+    ok: false,
+    message:
+      "Nomor tag otomatis gagal dibuat karena terjadi konflik. Coba simpan kembali.",
+    fieldErrors: { tag_number: "Nomor tag bentrok. Coba lagi." },
+  };
 }
 
 export async function updateLivestock(
@@ -255,35 +327,205 @@ export async function updateLivestock(
     };
   }
 
-  const { tag_number, ...values } = parsed.data;
+  const { tag_number, tag_manual, ...values } = parsed.data;
   const supabase = await createClient();
-  const tagCode = await resolveTagCode(
-    supabase,
-    tag_number,
-    values.species_id,
-    id,
-  );
 
-  if (!tagCode) {
+  let fixedTagCode: string | null = null;
+  if (!tag_manual) {
+    const { data: current, error: currentError } = await supabase
+      .from("livestock")
+      .select("tag_code")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (currentError || !current) {
+      return { ok: false, message: "Data ternak tidak ditemukan." };
+    }
+
+    fixedTagCode = current.tag_code;
+  }
+
+  const effectiveTagNumber = tag_manual ? tag_number : null;
+  const isAutomatic = effectiveTagNumber === null;
+
+  for (let attempt = 0; attempt < (isAutomatic ? 5 : 1); attempt += 1) {
+    const tagCode =
+      fixedTagCode ??
+      (await resolveTagCode(
+        supabase,
+        effectiveTagNumber,
+        values.species_id,
+        id,
+      ));
+
+    if (!tagCode) {
+      return {
+        ok: false,
+        message: "Tag code gagal dibuat. Periksa jenis ternak yang dipilih.",
+        fieldErrors: { tag_number: "Tag code gagal dibuat." },
+      };
+    }
+
+    if (
+      fixedTagCode === null &&
+      !isAutomatic &&
+      (await isTagCodeTaken(supabase, tagCode, id))
+    ) {
+      return {
+        ok: false,
+        message: `Tag code ${tagCode} sudah digunakan.`,
+        fieldErrors: { tag_number: `Tag code ${tagCode} sudah digunakan.` },
+      };
+    }
+
+    const { error } = await supabase
+      .from("livestock")
+      .update({
+        ...values,
+        tag_code: tagCode,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", id);
+
+    if (!error) {
+      revalidatePath("/livestock");
+      return { ok: true };
+    }
+
+    if (error.code !== "23505" || !isAutomatic) {
+      return mapWriteError(error);
+    }
+  }
+
+  return {
+    ok: false,
+    message:
+      "Nomor tag otomatis gagal dibuat karena terjadi konflik. Coba simpan kembali.",
+    fieldErrors: { tag_number: "Nomor tag bentrok. Coba lagi." },
+  };
+}
+
+/**
+ * Menghapus ternak hanya jika belum dipakai data lain. Riwayat kesehatan dan
+ * kematian ikut dibersihkan karena melekat langsung pada ternak.
+ */
+export async function deleteLivestock(id: number): Promise<ActionState> {
+  if (!Number.isInteger(id) || id <= 0) {
+    return { ok: false, message: "ID ternak tidak valid." };
+  }
+
+  const supabase = await createClient();
+
+  const { data: animal, error: animalError } = await supabase
+    .from("livestock")
+    .select("id, tag_code")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (animalError) {
+    return { ok: false, message: `Gagal memuat data ternak: ${animalError.message}` };
+  }
+
+  if (!animal) {
+    return { ok: false, message: "Data ternak tidak ditemukan." };
+  }
+
+  const [
+    offspring,
+    asParentInBirth,
+    asParentOfLivestock,
+    reproduction,
+    saleReference,
+  ] = await Promise.all([
+    supabase
+      .from("birth_offspring")
+      .select("id", { count: "exact", head: true })
+      .eq("livestock_id", id),
+    supabase
+      .from("birth_records")
+      .select("id", { count: "exact", head: true })
+      .or(`mother_id.eq.${id},father_id.eq.${id}`),
+    supabase
+      .from("livestock")
+      .select("id", { count: "exact", head: true })
+      .or(`mother_id.eq.${id},father_id.eq.${id}`),
+    supabase
+      .from("livestock_reproduction_records")
+      .select("id", { count: "exact", head: true })
+      .or(`female_livestock_id.eq.${id},male_livestock_id.eq.${id}`),
+    supabase
+      .from("sale_item_livestock")
+      .select("id", { count: "exact", head: true })
+      .eq("livestock_id", id),
+  ]);
+
+  const errors = [
+    offspring.error,
+    asParentInBirth.error,
+    asParentOfLivestock.error,
+    reproduction.error,
+    saleReference.error,
+  ].filter(Boolean);
+
+  if (errors.length > 0) {
     return {
       ok: false,
-      message: "Tag code gagal dibuat. Periksa jenis ternak yang dipilih.",
-      fieldErrors: { tag_number: "Tag code gagal dibuat." },
+      message: `Gagal memeriksa relasi ternak: ${errors[0]?.message}`,
     };
   }
 
-  const { error } = await supabase
+  const blockers: string[] = [];
+  if ((offspring.count ?? 0) > 0) blockers.push("data kelahiran");
+  if ((asParentInBirth.count ?? 0) > 0) blockers.push("data kelahiran sebagai induk");
+  if ((asParentOfLivestock.count ?? 0) > 0) blockers.push("ternak lain sebagai induk");
+  if ((reproduction.count ?? 0) > 0) blockers.push("data perkawinan");
+  if ((saleReference.count ?? 0) > 0) blockers.push("data penjualan");
+
+  if (blockers.length > 0) {
+    return {
+      ok: false,
+      message: `Ternak ${animal.tag_code} tidak dapat dihapus karena masih terhubung dengan ${blockers.join(", ")}. Ubah status ternak menjadi Dijual, Mati, atau Dipindahkan, atau hapus data terkait terlebih dahulu.`,
+    };
+  }
+
+  const { error: deathError } = await supabase
+    .from("livestock_death_records")
+    .delete()
+    .eq("livestock_id", id);
+
+  if (deathError) {
+    return {
+      ok: false,
+      message: `Gagal menghapus catatan kematian terkait: ${deathError.message}`,
+    };
+  }
+
+  const { error: deleteError } = await supabase
     .from("livestock")
-    .update({
-      ...values,
-      tag_code: tagCode,
-      updated_at: new Date().toISOString(),
-    })
+    .delete()
     .eq("id", id);
 
-  if (error) return mapWriteError(error);
+  if (deleteError) {
+    if (deleteError.code === "23503") {
+      return {
+        ok: false,
+        message:
+          "Ternak tidak dapat dihapus karena masih terhubung dengan data lain. Hapus data terkait terlebih dahulu.",
+      };
+    }
+    return {
+      ok: false,
+      message: `Gagal menghapus ternak: ${deleteError.message}`,
+    };
+  }
 
   revalidatePath("/livestock");
+  revalidatePath("/health");
+  revalidatePath("/livestock/reproduction");
+  revalidatePath("/livestock/births");
+  revalidatePath("/sales");
+  revalidatePath("/");
+
   return { ok: true };
 }
 
@@ -340,6 +582,34 @@ export async function createLivestockBulk(
     status: "active" as const,
     notes: null,
   }));
+
+  const { data: existingRows, error: existingError } = await supabase
+    .from("livestock")
+    .select("tag_code");
+
+  if (existingError) {
+    return {
+      ok: false,
+      message: `Gagal memeriksa nomor tag: ${existingError.message}`,
+    };
+  }
+
+  const existingTags = new Set(
+    (existingRows ?? []).map((row) => row.tag_code.toUpperCase()),
+  );
+  const conflict = rows.find((row) =>
+    existingTags.has(row.tag_code.toUpperCase()),
+  );
+
+  if (conflict) {
+    return {
+      ok: false,
+      message: `Nomor tag ${conflict.tag_code} sudah digunakan. Pilih nomor mulai lain.`,
+      fieldErrors: {
+        start_number: `Nomor ${conflict.tag_code} sudah digunakan.`,
+      },
+    };
+  }
 
   const { error } = await supabase.from("livestock").insert(rows);
 

@@ -83,8 +83,8 @@ function mapWriteError(error: { code?: string; message: string }): ActionState {
   if (error.code === "23505") {
     return {
       ok: false,
-      message: "SKU produk sudah digunakan.",
-      fieldErrors: { sku: "SKU produk sudah digunakan." },
+      message: "SKU sudah terdaftar.",
+      fieldErrors: { sku: "SKU sudah terdaftar." },
     };
   }
   if (error.code === "23503") {

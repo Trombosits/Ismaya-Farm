@@ -20,10 +20,12 @@ const breedSchema = z.object({
   code: z
     .string()
     .trim()
-    .min(1, "Kode wajib diisi.")
     .max(20, "Kode maksimal 20 karakter.")
-    .regex(/^[A-Za-z0-9-]+$/, "Kode hanya boleh huruf, angka, dan tanda hubung.")
-    .transform((value) => value.toUpperCase()),
+    .refine(
+      (value) => value === "" || /^[A-Za-z0-9-]+$/.test(value),
+      "Kode hanya boleh huruf, angka, dan tanda hubung.",
+    )
+    .transform((value) => (value ? value.toUpperCase() : null)),
 });
 
 function fieldErrors(error: z.ZodError): Record<string, string> {
@@ -52,8 +54,8 @@ function mapWriteError(error: {
   if (error.code === "23505") {
     return {
       ok: false,
-      message: "Kode ras sudah digunakan untuk jenis ternak ini.",
-      fieldErrors: { code: "Kode ras sudah digunakan untuk jenis ternak ini." },
+      message: "Kode ras sudah terdaftar untuk jenis ternak ini.",
+      fieldErrors: { code: "Kode ras sudah terdaftar untuk jenis ternak ini." },
     };
   }
   if (error.code === "23503") {
@@ -122,7 +124,40 @@ export async function updateBreed(
 }
 
 export async function deleteBreed(id: number): Promise<ActionState> {
+  if (!Number.isInteger(id) || id <= 0) {
+    return { ok: false, message: "ID ras ternak tidak valid." };
+  }
+
   const supabase = await createClient();
+
+  const [livestockUsage, batchUsage] = await Promise.all([
+    supabase
+      .from("livestock")
+      .select("id", { count: "exact", head: true })
+      .eq("breed_id", id),
+    supabase
+      .from("livestock_batches")
+      .select("id", { count: "exact", head: true })
+      .eq("breed_id", id),
+  ]);
+
+  if (livestockUsage.error || batchUsage.error) {
+    return {
+      ok: false,
+      message: `Gagal memeriksa pemakaian ras: ${
+        livestockUsage.error?.message ?? batchUsage.error?.message
+      }`,
+    };
+  }
+
+  if ((livestockUsage.count ?? 0) > 0 || (batchUsage.count ?? 0) > 0) {
+    return {
+      ok: false,
+      message:
+        "Ras ternak tidak dapat dihapus karena masih digunakan oleh data ternak atau batch. Pindahkan ternak ke ras lain terlebih dahulu.",
+    };
+  }
+
   const { error } = await supabase
     .from("livestock_breeds")
     .delete()

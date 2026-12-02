@@ -1,5 +1,6 @@
 "use client";
 
+import { useSubmitLock } from "@/lib/use-submit-lock";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -39,6 +40,7 @@ export function CandlingFormDialog({
 }: CandlingFormDialogProps) {
   const isEdit = mode === "edit";
   const formId = "candling-form";
+  const submitLock = useSubmitLock();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -65,6 +67,7 @@ export function CandlingFormDialog({
       : String(Math.max(0, maxFertile - fertileNumber));
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    if (!submitLock.tryLock()) return;
     event.preventDefault();
 
     setIsSubmitting(true);

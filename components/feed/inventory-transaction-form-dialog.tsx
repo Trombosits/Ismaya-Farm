@@ -1,5 +1,6 @@
 "use client";
 
+import { useSubmitLock } from "@/lib/use-submit-lock";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
@@ -47,6 +48,7 @@ export function InventoryTransactionFormDialog({
   const router = useRouter();
   const isEdit = mode === "edit";
   const formId = "inventory-transaction-form";
+  const submitLock = useSubmitLock();
 
   const [pending, startTransition] = useTransition();
   const [state, setState] = useState<ActionState | null>(null);
@@ -72,6 +74,7 @@ export function InventoryTransactionFormDialog({
     : 0;
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    if (!submitLock.tryLock()) return;
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     setState(null);

@@ -21,6 +21,7 @@ import {
   SEX_LABEL,
   STATUS_LABEL,
 } from "@/lib/livestock";
+import { deleteLivestock } from "@/lib/actions/livestock";
 import { 
   deleteLivestockBatch,
 } from "@/lib/actions/livestock-batches";
@@ -67,6 +68,8 @@ export function LivestockPageClient({
 
   const [deletingBatch, startDeleteBatch] = useTransition();
   const [deleteBatchError, setDeleteBatchError] = useState("");
+  const [deletingLivestock, startDeleteLivestock] = useTransition();
+  const [deleteLivestockError, setDeleteLivestockError] = useState("");
 
   const [addOpen, setAddOpen] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
@@ -364,8 +367,25 @@ export function LivestockPageClient({
           title="Hapus Data Ternak?"
           description={`Apakah Anda yakin ingin menghapus data ternak "${deleting.tag_code}"?`}
           confirmLabel="Hapus"
-          onClose={() => setDeleting(null)}
-          onConfirm={() => setDeleting(null)}
+          loading={deletingLivestock}
+          error={deleteLivestockError}
+          onClose={() => {
+            setDeleting(null);
+            setDeleteLivestockError("");
+          }}
+          onConfirm={() => {
+            const target = deleting;
+            setDeleteLivestockError("");
+            startDeleteLivestock(async () => {
+              const result = await deleteLivestock(Number(target.id));
+              if (result.ok) {
+                setDeleting(null);
+                router.refresh();
+              } else {
+                setDeleteLivestockError(result.message);
+              }
+            });
+          }}
         />
       ) : null}
 

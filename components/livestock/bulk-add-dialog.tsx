@@ -1,5 +1,6 @@
 "use client";
 
+import { useSubmitLock } from "@/lib/use-submit-lock";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { TriangleAlert } from "lucide-react";
@@ -13,6 +14,7 @@ import { Select } from "@/components/ui/select";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import {
   formatTagCode,
+  MAX_BULK_COUNT,
   nextTagNumber,
   SEX_LABEL,
   type Livestock,
@@ -44,7 +46,7 @@ interface BulkFields {
 const INITIAL: BulkFields = {
   speciesId: "",
   breedId: "",
-  sex: "female",
+  sex: "unknown",
   count: "",
   startNumber: "1",
 };
@@ -63,6 +65,7 @@ export function BulkAddDialog({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [state, setState] = useState<ActionState | null>(null);
+  const submitLock = useSubmitLock();
 
   const breedOptions = fields.speciesId
     ? breedList.filter(
@@ -90,12 +93,10 @@ export function BulkAddDialog({
 
   const errors: Partial<Record<keyof BulkFields, string>> = {};
   if (!fields.speciesId) errors.speciesId = "Jenis ternak wajib dipilih.";
-  if (!fields.breedId) errors.breedId = "Ras wajib dipilih.";
-  if (!fields.sex) errors.sex = "Jenis kelamin wajib dipilih.";
   if (!Number.isFinite(count) || count <= 0)
     errors.count = "Jumlah harus lebih dari 0.";
-  else if (count > 1000)
-    errors.count = "Jumlah maksimal 1000 per proses massal.";
+  else if (count > MAX_BULK_COUNT)
+    errors.count = `Jumlah maksimal ${MAX_BULK_COUNT} per proses massal.`;
   if (!Number.isInteger(start) || start < 1)
     errors.startNumber = "Nomor mulai minimal 1.";
 
@@ -108,8 +109,12 @@ export function BulkAddDialog({
         )
       : [];
 
-  const existingTags = new Set(livestockList.map((animal) => animal.tag_code));
-  const conflicts = codes.filter((code) => existingTags.has(code));
+  const existingTags = new Set(
+    livestockList.map((animal) => animal.tag_code.toUpperCase()),
+  );
+  const conflicts = codes.filter((code) =>
+    existingTags.has(code.toUpperCase()),
+  );
 
   function update(patch: Partial<BulkFields>) {
     setFields((current) => ({ ...current, ...patch }));
@@ -142,6 +147,7 @@ export function BulkAddDialog({
   }
 
   function handleSubmit() {
+    if (!submitLock.tryLock()) return;
     const formData = new FormData();
     formData.set("species_id", fields.speciesId);
     formData.set("breed_id", fields.breedId);
@@ -236,10 +242,11 @@ export function BulkAddDialog({
             <Field
               label="Ras"
               htmlFor="bulk-breed"
-              required
               error={submitted ? errors.breedId : undefined}
               hint={
-                fields.speciesId ? undefined : "Pilih jenis ternak terlebih dahulu."
+                fields.speciesId
+                  ? "Opsional. Boleh dikosongkan."
+                  : "Pilih jenis ternak terlebih dahulu."
               }
             >
               <Select
@@ -248,9 +255,7 @@ export function BulkAddDialog({
                 disabled={!fields.speciesId}
                 onChange={(event) => update({ breedId: event.target.value })}
               >
-                <option value="" disabled>
-                  Pilih ras
-                </option>
+                <option value="">Tidak diketahui</option>
                 {breedOptions.map((breed) => (
                   <option key={breed.id} value={breed.id}>
                     {breed.name}
@@ -261,8 +266,8 @@ export function BulkAddDialog({
             <Field
               label="Jenis Kelamin"
               htmlFor="bulk-sex"
-              required
               error={submitted ? errors.sex : undefined}
+              hint="Opsional. Boleh dikosongkan."
             >
               <Select
                 id="bulk-sex"
@@ -281,11 +286,13 @@ export function BulkAddDialog({
               htmlFor="bulk-count"
               required
               error={submitted ? errors.count : undefined}
+              hint={`Maksimal ${MAX_BULK_COUNT} per proses.`}
             >
               <Input
                 id="bulk-count"
                 type="number"
                 min={1}
+                max={MAX_BULK_COUNT}
                 value={fields.count}
                 onChange={(event) => update({ count: event.target.value })}
                 placeholder="Contoh: 50"

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSubmitLock } from "@/lib/use-submit-lock";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
@@ -50,6 +51,7 @@ export function LivestockFormDialog({
   const router = useRouter();
   const isEdit = mode === "edit";
   const formId = "livestock-form";
+  const submitLock = useSubmitLock();
 
   const [pending, startTransition] = useTransition();
   const [state, setState] = useState<ActionState | null>(null);
@@ -137,6 +139,7 @@ export function LivestockFormDialog({
   }
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    if (!submitLock.tryLock()) return;
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     setState(null);
@@ -224,14 +227,18 @@ export function LivestockFormDialog({
           <Field
             label="Tag Code"
             htmlFor="livestock-tag-number"
-            required
             error={fieldErrors?.tag_number}
             hint={
               speciesPrefix
-                ? "Kode jenis ternak terkunci; hanya nomor urut yang dapat diubah."
+                ? "Opsional. Kosongkan untuk nomor otomatis; kode jenis ternak terkunci."
                 : "Pilih jenis ternak untuk mengunci kode awal."
             }
           >
+            <input
+              type="hidden"
+              name="tag_manual"
+              value={tagEdited ? "1" : "0"}
+            />
             <div className="flex items-stretch">
               <span
                 aria-hidden
@@ -260,10 +267,11 @@ export function LivestockFormDialog({
           <Field
             label="Ras"
             htmlFor="livestock-breed"
-            required
             error={fieldErrors?.breed_id}
             hint={
-              speciesId ? undefined : "Pilih jenis ternak terlebih dahulu."
+              speciesId
+                ? "Opsional. Boleh dikosongkan."
+                : "Pilih jenis ternak terlebih dahulu."
             }
           >
             <Select
@@ -273,9 +281,7 @@ export function LivestockFormDialog({
               disabled={!speciesId || pending}
               onChange={(event) => setBreedId(event.target.value)}
             >
-              <option value="" disabled>
-                Pilih ras
-              </option>
+              <option value="">Tidak diketahui</option>
               {breedOptions.map((breed) => (
                 <option key={breed.id} value={String(breed.id)}>
                   {breed.name}
@@ -286,13 +292,13 @@ export function LivestockFormDialog({
           <Field
             label="Jenis Kelamin"
             htmlFor="livestock-sex"
-            required
             error={fieldErrors?.sex}
+            hint="Opsional. Boleh dikosongkan."
           >
             <Select
               id="livestock-sex"
               name="sex"
-              defaultValue={livestock?.sex ?? "female"}
+              defaultValue={livestock?.sex ?? "unknown"}
               disabled={pending}
             >
               {(Object.keys(SEX_LABEL) as LivestockSex[]).map((sex) => (

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSubmitLock } from "@/lib/use-submit-lock";
 import { useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -46,11 +47,13 @@ export function HatcheryBatchFormDialog({
 }: HatcheryBatchFormDialogProps) {
   const isEdit = mode === "edit";
   const formId = "hatchery-batch-form";
+  const submitLock = useSubmitLock();
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    if (!submitLock.tryLock()) return;
     event.preventDefault();
 
     if (saving) return;

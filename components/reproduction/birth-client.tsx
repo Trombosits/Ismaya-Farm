@@ -330,7 +330,7 @@ export default function BirthsClient({
           title="Hapus Data Kelahiran?"
           description={
             deleteError ||
-            "Apakah Anda yakin ingin menghapus data kelahiran ini? Data anak ternak yang sudah dibuat tidak akan ikut dihapus."
+            "Apakah Anda yakin ingin menghapus kelahiran ini? Anak yang belum memiliki data turunan akan ikut dihapus. Jika sudah punya data kesehatan/perkawinan/penjualan, penghapusan akan ditolak."
           }
           confirmLabel="Hapus"
           onClose={() => {

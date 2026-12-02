@@ -1,5 +1,6 @@
 "use client";
 
+import { useSubmitLock } from "@/lib/use-submit-lock";
 import { useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -43,6 +44,7 @@ export function HealthFormDialog({
 }: HealthFormDialogProps) {
   const isEdit = mode === "edit";
   const formId = "health-form";
+  const submitLock = useSubmitLock();
 
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -73,6 +75,7 @@ export function HealthFormDialog({
   // cukup diambil dari props saat inisialisasi.
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    if (!submitLock.tryLock()) return;
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
 

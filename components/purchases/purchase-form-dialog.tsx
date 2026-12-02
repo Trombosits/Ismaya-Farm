@@ -1,5 +1,6 @@
 "use client";
 
+import { useSubmitLock } from "@/lib/use-submit-lock";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Trash } from "lucide-react";
@@ -67,6 +68,7 @@ export function PurchaseFormDialog({
   const router = useRouter();
   const isEdit = mode === "edit";
   const formId = "purchase-form";
+  const submitLock = useSubmitLock();
   const keyCounter = useRef(1000);
   const [pending, startTransition] = useTransition();
   const [state, setState] = useState<ActionState | null>(null);
@@ -99,6 +101,7 @@ export function PurchaseFormDialog({
   }
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    if (!submitLock.tryLock()) return;
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     formData.set(

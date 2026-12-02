@@ -1,5 +1,6 @@
 "use client";
 
+import { useSubmitLock } from "@/lib/use-submit-lock";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
@@ -65,6 +66,7 @@ export function BirthFormDialog({
 
   const isEdit = mode === "edit";
   const formId = "birth-form";
+  const submitLock = useSubmitLock();
 
   const [source, setSource] = useState<BirthSource>(
     record?.reproduction_id ? "matched" : isEdit ? "manual" : "matched",
@@ -114,6 +116,7 @@ export function BirthFormDialog({
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    if (!submitLock.tryLock()) return;
     event.preventDefault();
 
     if (saving) return;
@@ -350,12 +353,11 @@ export function BirthFormDialog({
             step={1}
             defaultValue={record?.number_of_offspring ?? 1}
             required
-            readOnly={isEdit}
           />
           {isEdit ? (
             <p className="text-xs text-muted">
-              Jumlah anak tidak dapat diubah melalui edit catatan kelahiran
-              karena data anak sudah dibuat di Data Ternak.
+              Menambah jumlah akan membuat data ternak baru. Mengurangi jumlah
+              akan menghapus anak terbaru yang belum memiliki data turunan.
             </p>
           ) : (
             <p className="text-xs text-muted">

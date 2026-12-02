@@ -1,5 +1,6 @@
 "use client";
 
+import { useSubmitLock } from "@/lib/use-submit-lock";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -29,6 +30,7 @@ export function LivestockHealthFormDialog({
 }: LivestockHealthFormDialogProps) {
   const isEdit = mode === "edit";
   const formId = "livestock-health-form";
+  const submitLock = useSubmitLock();
   const router = useRouter();
 
   const formRef = useRef<HTMLFormElement>(null);
@@ -36,6 +38,7 @@ export function LivestockHealthFormDialog({
   const [state, setState] = useState<ActionState | null>(null);
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    if (!submitLock.tryLock()) return;
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
 

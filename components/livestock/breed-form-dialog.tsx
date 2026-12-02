@@ -1,5 +1,6 @@
 "use client";
 
+import { useSubmitLock } from "@/lib/use-submit-lock";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
@@ -31,10 +32,12 @@ export function BreedFormDialog({
   const router = useRouter();
   const isEdit = mode === "edit";
   const formId = "breed-form";
+  const submitLock = useSubmitLock();
   const [pending, startTransition] = useTransition();
   const [state, setState] = useState<ActionState | null>(null);
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    if (!submitLock.tryLock()) return;
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     setState(null);
@@ -141,18 +144,17 @@ export function BreedFormDialog({
         <Field
           label="Kode"
           htmlFor="breed-code"
-          required
           error={fieldErrors?.code}
-          hint="Kode unik, maksimal 8 karakter."
+          hint="Opsional. Maksimal 8 karakter."
         >
           <Input
             id="breed-code"
             name="code"
             defaultValue={breed?.code ?? ""}
-            placeholder="Contoh: ETW"
+            placeholder="ETW (opsional)"
             autoComplete="off"
             maxLength={8}
-            className="font-mono uppercase"
+            className="font-mono uppercase placeholder:font-sans placeholder:normal-case"
             disabled={pending}
           />
         </Field>

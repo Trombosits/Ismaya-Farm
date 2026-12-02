@@ -1,5 +1,6 @@
 "use client";
 
+import { useSubmitLock } from "@/lib/use-submit-lock";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -39,6 +40,7 @@ export function EggCollectionFormDialog({
 }: EggCollectionFormDialogProps) {
   const isEdit = mode === "edit";
   const formId = "egg-collection-form";
+  const submitLock = useSubmitLock();
 
   const [speciesOptions, setSpeciesOptions] = useState<SpeciesOption[]>([]);
   const [saving, setSaving] = useState(false);
@@ -66,6 +68,7 @@ export function EggCollectionFormDialog({
   }, [open]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    if (!submitLock.tryLock()) return;
     event.preventDefault();
 
     setSaving(true);

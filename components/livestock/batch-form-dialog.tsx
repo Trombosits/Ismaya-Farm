@@ -1,5 +1,6 @@
 "use client";
 
+import { useSubmitLock } from "@/lib/use-submit-lock";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
@@ -54,6 +55,7 @@ export function BatchFormDialog({
   const router = useRouter();
   const isEdit = mode === "edit";
   const formId = "batch-form";
+  const submitLock = useSubmitLock();
 
   const [pending, startTransition] = useTransition();
   const [state, setState] = useState<ActionState | null>(null);
@@ -81,6 +83,7 @@ export function BatchFormDialog({
       ? String(parseTagNumber(batch.batch_code) ?? "")
       : String(nextTagNumber(batchPrefix, usedCodes)),
   );
+  const [batchEdited, setBatchEdited] = useState(false);
 
   // Batch hanya untuk jenis ternak bertelur (LAY_EGG).
   const batchSpeciesList = speciesList.filter(isBatchSpecies);
@@ -100,6 +103,7 @@ export function BatchFormDialog({
   }
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    if (!submitLock.tryLock()) return;
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     setState(null);
@@ -187,10 +191,14 @@ export function BatchFormDialog({
           <Field
             label="Batch Code"
             htmlFor="batch-number"
-            required
             error={fieldErrors?.batch_number}
-            hint="Prefix “BATCH” terkunci; hanya nomor urut yang dapat diubah."
+            hint="Opsional. Kosongkan untuk nomor otomatis; prefix BATCH terkunci."
           >
+            <input
+              type="hidden"
+              name="batch_manual"
+              value={batchEdited ? "1" : "0"}
+            />
             <div className="flex items-stretch">
               <span
                 aria-hidden
@@ -206,6 +214,7 @@ export function BatchFormDialog({
                 onChange={(event) => {
                   const digits = event.target.value.replace(/\D/g, "");
                   setBatchNumber(digits);
+                  setBatchEdited(true);
                 }}
                 placeholder="001"
                 autoComplete="off"
@@ -218,9 +227,12 @@ export function BatchFormDialog({
           <Field
             label="Ras"
             htmlFor="batch-breed"
-            required
             error={fieldErrors?.breed_id}
-            hint={speciesId ? undefined : "Pilih jenis ternak terlebih dahulu."}
+            hint={
+              speciesId
+                ? "Opsional. Boleh dikosongkan."
+                : "Pilih jenis ternak terlebih dahulu."
+            }
           >
             <Select
               id="batch-breed"
@@ -229,9 +241,7 @@ export function BatchFormDialog({
               disabled={!speciesId || pending}
               onChange={(event) => setBreedId(event.target.value)}
             >
-              <option value="" disabled>
-                Pilih ras
-              </option>
+              <option value="">Tidak diketahui</option>
               {breedOptions.map((breed) => (
                 <option key={breed.id} value={String(breed.id)}>
                   {breed.name}

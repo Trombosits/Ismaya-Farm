@@ -58,6 +58,10 @@ const optionalBatchNumber = z.preprocess(
 
 const batchSchema = z.object({
   batch_number: optionalBatchNumber,
+  batch_manual: z.preprocess(
+    (value) => value === "1" || value === "true" || value === true,
+    z.boolean(),
+  ),
   species_id: requiredId("Jenis ternak wajib dipilih."),
   breed_id: optionalId(),
   quantity: z.preprocess(
@@ -116,9 +120,34 @@ function mapWriteError(error: { code?: string; message: string }): ActionState {
   return { ok: false, message: `Gagal menyimpan data: ${error.message}` };
 }
 
+async function isBatchCodeTaken(
+  supabase: Supabase,
+  batchCode: string,
+  excludeId?: number,
+): Promise<boolean> {
+  let query = supabase
+    .from("livestock_batches")
+    .select("id")
+    .ilike("batch_code", batchCode)
+    .limit(1);
+
+  if (excludeId !== undefined) {
+    query = query.neq("id", excludeId);
+  }
+
+  const { data, error } = await query;
+
+  if (error) {
+    throw new Error(`Gagal memeriksa batch code: ${error.message}`);
+  }
+
+  return (data ?? []).length > 0;
+}
+
 function parse(formData: FormData) {
   return batchSchema.safeParse({
     batch_number: String(formData.get("batch_number") ?? ""),
+    batch_manual: formData.get("batch_manual"),
     species_id: formData.get("species_id"),
     breed_id: formData.get("breed_id"),
     quantity: formData.get("quantity"),
@@ -185,8 +214,9 @@ export async function createLivestockBatch(
     };
   }
 
-  const { batch_number, ...values } = parsed.data;
+  const { batch_number, batch_manual, ...values } = parsed.data;
   const supabase = await createClient();
+  const effectiveBatchNumber = batch_manual ? batch_number : null;
 
   if (!(await isBatchEligibleSpecies(supabase, values.species_id))) {
     return {
@@ -198,24 +228,47 @@ export async function createLivestockBatch(
     };
   }
 
-  const batchCode = await resolveBatchCode(supabase, batch_number);
+  const isAutomatic = effectiveBatchNumber === null;
 
-  if (!batchCode) {
-    return {
-      ok: false,
-      message: "Batch code gagal dibuat. Periksa kembali data yang diisi.",
-      fieldErrors: { batch_number: "Batch code gagal dibuat." },
-    };
+  for (let attempt = 0; attempt < (isAutomatic ? 5 : 1); attempt += 1) {
+    const batchCode = await resolveBatchCode(supabase, effectiveBatchNumber);
+
+    if (!batchCode) {
+      return {
+        ok: false,
+        message: "Batch code gagal dibuat. Periksa kembali data yang diisi.",
+        fieldErrors: { batch_number: "Batch code gagal dibuat." },
+      };
+    }
+
+    if (!isAutomatic && (await isBatchCodeTaken(supabase, batchCode))) {
+      return {
+        ok: false,
+        message: `Batch code ${batchCode} sudah digunakan.`,
+        fieldErrors: { batch_number: `Batch code ${batchCode} sudah digunakan.` },
+      };
+    }
+
+    const { error } = await supabase
+      .from("livestock_batches")
+      .insert({ ...values, batch_code: batchCode });
+
+    if (!error) {
+      revalidatePath("/livestock");
+      return { ok: true };
+    }
+
+    if (error.code !== "23505" || !isAutomatic) {
+      return mapWriteError(error);
+    }
   }
 
-  const { error } = await supabase
-    .from("livestock_batches")
-    .insert({ ...values, batch_code: batchCode });
-
-  if (error) return mapWriteError(error);
-
-  revalidatePath("/livestock");
-  return { ok: true };
+  return {
+    ok: false,
+    message:
+      "Batch code otomatis gagal dibuat karena konflik. Coba simpan kembali.",
+    fieldErrors: { batch_number: "Batch code bentrok. Coba lagi." },
+  };
 }
 
 export async function updateLivestockBatch(
@@ -235,7 +288,7 @@ export async function updateLivestockBatch(
     };
   }
 
-  const { batch_number, ...values } = parsed.data;
+  const { batch_number, batch_manual, ...values } = parsed.data;
   const supabase = await createClient();
 
   if (!(await isBatchEligibleSpecies(supabase, values.species_id))) {
@@ -248,30 +301,75 @@ export async function updateLivestockBatch(
     };
   }
 
-  const batchCode = await resolveBatchCode(supabase, batch_number, id);
+  let fixedBatchCode: string | null = null;
+  if (!batch_manual) {
+    const { data: current, error: currentError } = await supabase
+      .from("livestock_batches")
+      .select("batch_code")
+      .eq("id", id)
+      .maybeSingle();
 
-  if (!batchCode) {
-    return {
-      ok: false,
-      message: "Batch code gagal dibuat. Periksa kembali data yang diisi.",
-      fieldErrors: { batch_number: "Batch code gagal dibuat." },
-    };
+    if (currentError || !current) {
+      return { ok: false, message: "Data batch ternak tidak ditemukan." };
+    }
+
+    fixedBatchCode = current.batch_code;
   }
 
-  const { error } = await supabase
-    .from("livestock_batches")
-    .update({
-      ...values,
-      batch_code: batchCode,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", id);
+  const effectiveBatchNumber = batch_manual ? batch_number : null;
+  const isAutomatic = effectiveBatchNumber === null;
 
-  if (error) return mapWriteError(error);
+  for (let attempt = 0; attempt < (isAutomatic ? 5 : 1); attempt += 1) {
+    const batchCode =
+      fixedBatchCode ??
+      (await resolveBatchCode(supabase, effectiveBatchNumber, id));
 
-  revalidatePath("/livestock");
-  revalidatePath(`/livestock/batches/${id}`);
-  return { ok: true };
+    if (!batchCode) {
+      return {
+        ok: false,
+        message: "Batch code gagal dibuat. Periksa kembali data yang diisi.",
+        fieldErrors: { batch_number: "Batch code gagal dibuat." },
+      };
+    }
+
+    if (
+      fixedBatchCode === null &&
+      !isAutomatic &&
+      (await isBatchCodeTaken(supabase, batchCode, id))
+    ) {
+      return {
+        ok: false,
+        message: `Batch code ${batchCode} sudah digunakan.`,
+        fieldErrors: { batch_number: `Batch code ${batchCode} sudah digunakan.` },
+      };
+    }
+
+    const { error } = await supabase
+      .from("livestock_batches")
+      .update({
+        ...values,
+        batch_code: batchCode,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", id);
+
+    if (!error) {
+      revalidatePath("/livestock");
+      revalidatePath(`/livestock/batches/${id}`);
+      return { ok: true };
+    }
+
+    if (error.code !== "23505" || !isAutomatic) {
+      return mapWriteError(error);
+    }
+  }
+
+  return {
+    ok: false,
+    message:
+      "Batch code otomatis gagal dibuat karena konflik. Coba simpan kembali.",
+    fieldErrors: { batch_number: "Batch code bentrok. Coba lagi." },
+  };
 }
 
 export async function deleteLivestockBatch(id: number): Promise<ActionState> {

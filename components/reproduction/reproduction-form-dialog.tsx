@@ -1,5 +1,6 @@
 "use client";
 
+import { useSubmitLock } from "@/lib/use-submit-lock";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
@@ -45,6 +46,7 @@ export function ReproductionFormDialog({
 
   const isEdit = mode === "edit";
   const formId = "reproduction-form";
+  const submitLock = useSubmitLock();
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -72,6 +74,7 @@ export function ReproductionFormDialog({
     .map(toOption);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    if (!submitLock.tryLock()) return;
     event.preventDefault();
 
     setLoading(true);

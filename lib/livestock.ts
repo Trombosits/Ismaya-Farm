@@ -61,6 +61,8 @@ export interface LivestockHealthRecord {
   updated_at: string;
 }
 
+export const MAX_BULK_COUNT = 100;
+
 export const SEX_LABEL: Record<LivestockSex, string> = {
   male: "Jantan",
   female: "Betina",

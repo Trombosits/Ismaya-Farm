@@ -9,6 +9,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { FormPanel } from "@/components/ui/form-panel";
 import { Input } from "@/components/ui/input";
 import { checkHeaders, parseCsvFile } from "@/lib/import/csv";
+import { useSubmitLock } from "@/lib/use-submit-lock";
 import type {
   ImportIssue,
   ImportResult,
@@ -91,6 +92,7 @@ export function ImportDialog({
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ImportResult | null>(null);
   const [pending, startTransition] = useTransition();
+  const submitLock = useSubmitLock();
 
   function resetState() {
     setFileName(null);
@@ -150,6 +152,7 @@ export function ImportDialog({
 
   function handleImport() {
     if (!summary || summary.valid === 0 || issues.length > 0) return;
+    if (!submitLock.tryLock()) return;
 
     startTransition(async () => {
       const response = await importRows(rows);

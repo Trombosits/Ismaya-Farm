@@ -238,6 +238,124 @@ async function syncReproductionBirth(
 }
 
 /**
+ * Mengumpulkan alasan mengapa anak ternak tidak boleh dihapus.
+ */
+async function findOffspringBlockers(
+  supabase: SupabaseClientType,
+  ids: number[],
+): Promise<Map<number, string[]> & { tagById: Map<number, string> }> {
+  const reasons = new Map<number, string[]>() as Map<number, string[]> & {
+    tagById: Map<number, string>;
+  };
+  const tagById = new Map<number, string>();
+  reasons.tagById = tagById;
+
+  if (ids.length === 0) return reasons;
+
+  const parentConditions = ids
+    .flatMap((id) => [
+      `mother_id.eq.${id}`,
+      `father_id.eq.${id}`,
+    ])
+    .join(",");
+
+  const [
+    tags,
+    health,
+    deaths,
+    reproduction,
+    sales,
+    childParents,
+    birthParents,
+  ] = await Promise.all([
+    supabase.from("livestock").select("id, tag_code").in("id", ids),
+    supabase
+      .from("livestock_health_records")
+      .select("livestock_id")
+      .in("livestock_id", ids),
+    supabase
+      .from("livestock_death_records")
+      .select("livestock_id")
+      .in("livestock_id", ids),
+    supabase
+      .from("livestock_reproduction_records")
+      .select("female_livestock_id, male_livestock_id")
+      .or(
+        ids
+          .flatMap((id) => [
+            `female_livestock_id.eq.${id}`,
+            `male_livestock_id.eq.${id}`,
+          ])
+          .join(","),
+      ),
+    supabase
+      .from("sale_item_livestock")
+      .select("livestock_id")
+      .in("livestock_id", ids),
+    supabase
+      .from("livestock")
+      .select("id, mother_id, father_id")
+      .or(parentConditions),
+    supabase
+      .from("birth_records")
+      .select("id, mother_id, father_id")
+      .or(parentConditions),
+  ]);
+
+  const error = [
+    tags.error,
+    health.error,
+    deaths.error,
+    reproduction.error,
+    sales.error,
+    childParents.error,
+    birthParents.error,
+  ].find(Boolean);
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  for (const row of tags.data ?? []) {
+    tagById.set(row.id, row.tag_code);
+  }
+
+  const add = (id: number | null, reason: string) => {
+    if (id === null) return;
+    const current = reasons.get(id) ?? [];
+    if (!current.includes(reason)) current.push(reason);
+    reasons.set(id, current);
+  };
+
+  for (const row of health.data ?? []) add(row.livestock_id, "riwayat kesehatan");
+  for (const row of deaths.data ?? []) add(row.livestock_id, "catatan kematian");
+  for (const row of reproduction.data ?? []) {
+    add(row.female_livestock_id, "data perkawinan");
+    add(row.male_livestock_id, "data perkawinan");
+  }
+  for (const row of sales.data ?? []) add(row.livestock_id, "data penjualan");
+  for (const row of childParents.data ?? []) {
+    add(row.mother_id, "menjadi induk ternak lain");
+    add(row.father_id, "menjadi induk ternak lain");
+  }
+  for (const row of birthParents.data ?? []) {
+    add(row.mother_id, "menjadi induk pada catatan kelahiran");
+    add(row.father_id, "menjadi induk pada catatan kelahiran");
+  }
+
+  return reasons;
+}
+
+function blockerMessage(reasons: Map<number, string[]> & { tagById: Map<number, string> }) {
+  const [id] = [...reasons.keys()];
+  if (id === undefined) return null;
+  const tag = reasons.tagById.get(id) ?? `ID ${id}`;
+  return `Anak ${tag} tidak dapat dihapus karena sudah memiliki ${reasons
+    .get(id)
+    ?.join(", ")}. Hapus data tersebut terlebih dahulu.`;
+}
+
+/**
  * Membuat catatan kelahiran sekaligus membuat data anak di livestock.
  */
 export async function createBirthRecord(
@@ -281,43 +399,54 @@ export async function createBirthRecord(
 
     birthRecordId = birthRecord.id;
 
-    // 2. Ambil kode ternak yang sudah digunakan.
-    const { data: existingLivestock, error: tagsError } = await supabase
-      .from("livestock")
-      .select("tag_code");
+    // 2. Buat data livestock anak. Ulangi bila tag bentrok karena request paralel.
+    let children: { id: number }[] | null = null;
+    let childrenError: { code?: string; message: string } | null = null;
 
-    if (tagsError) {
-      throw new Error(tagsError.message);
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const { data: existingLivestock, error: tagsError } = await supabase
+        .from("livestock")
+        .select("tag_code");
+
+      if (tagsError) {
+        throw new Error(tagsError.message);
+      }
+
+      const existingTags = (existingLivestock ?? []).map(
+        (item) => item.tag_code,
+      );
+
+      const livestockToInsert = Array.from(
+        { length: input.offspringCount },
+        () => {
+          const tagNumber = nextTagNumber(prefix, existingTags);
+          const tagCode = formatTagCode(prefix, tagNumber);
+          existingTags.push(tagCode);
+
+          return {
+            tag_code: tagCode,
+            species_id: mother.species_id,
+            breed_id: mother.breed_id,
+            sex: "unknown",
+            birth_date: input.birthDate,
+            mother_id: parents.motherId,
+            father_id: parents.fatherId,
+            status: "born",
+          };
+        },
+      );
+
+      const result = await supabase
+        .from("livestock")
+        .insert(livestockToInsert)
+        .select("id");
+
+      children = result.data;
+      childrenError = result.error;
+
+      if (!childrenError) break;
+      if (childrenError.code !== "23505") break;
     }
-
-    const existingTags = (existingLivestock ?? []).map((item) => item.tag_code);
-
-    // 3. Buat satu data livestock untuk setiap anak.
-    const livestockToInsert = Array.from(
-      { length: input.offspringCount },
-      () => {
-        const tagNumber = nextTagNumber(prefix, existingTags);
-        const tagCode = formatTagCode(prefix, tagNumber);
-
-        existingTags.push(tagCode);
-
-        return {
-          tag_code: tagCode,
-          species_id: mother.species_id,
-          breed_id: mother.breed_id,
-          sex: "unknown",
-          birth_date: input.birthDate,
-          mother_id: parents.motherId,
-          father_id: parents.fatherId,
-          status: "born",
-        };
-      },
-    );
-
-    const { data: children, error: childrenError } = await supabase
-      .from("livestock")
-      .insert(livestockToInsert)
-      .select("id");
 
     if (childrenError || !children) {
       throw new Error(
@@ -384,8 +513,11 @@ export async function createBirthRecord(
 }
 
 /**
- * Mengubah informasi catatan kelahiran.
- * Data anak yang sudah dibuat tidak dihapus atau dibuat ulang.
+ * Mengubah informasi catatan kelahiran dan menyinkronkan data anak.
+ *
+ * - Menambah jumlah anak akan membuat data ternak baru.
+ * - Mengurangi jumlah anak akan menghapus anak terbaru yang belum memiliki
+ *   data turunan.
  */
 export async function updateBirthRecord(
   id: number,
@@ -436,22 +568,139 @@ export async function updateBirthRecord(
       fatherId = input.fatherId;
     }
 
-    await validateParents(supabase, motherId, fatherId);
+    const { mother, speciesCode } = await validateParents(
+      supabase,
+      motherId,
+      fatherId,
+    );
 
-    // Jumlah anak tidak boleh diubah jika tidak sesuai jumlah relasi anak.
-    const { count, error: countError } = await supabase
+    const { data: offspringRows, error: offspringError } = await supabase
       .from("birth_offspring")
-      .select("id", { count: "exact", head: true })
-      .eq("birth_record_id", id);
+      .select("id, livestock_id")
+      .eq("birth_record_id", id)
+      .order("id", { ascending: true });
 
-    if (countError) {
-      throw new Error(countError.message);
+    if (offspringError) {
+      throw new Error(offspringError.message);
     }
 
-    if ((count ?? 0) !== input.offspringCount) {
-      throw new Error(
-        `Jumlah anak yang tercatat di sistem adalah ${count ?? 0}. Jumlah anak pada formulir tidak boleh diubah melalui edit catatan kelahiran.`,
+    const currentRows = offspringRows ?? [];
+    const currentCount = currentRows.length;
+    const targetCount = input.offspringCount;
+
+    if (targetCount < currentCount) {
+      const removeCount = currentCount - targetCount;
+      const toRemove = currentRows.slice(currentCount - removeCount);
+      const blockers = await findOffspringBlockers(
+        supabase,
+        toRemove.map((row) => row.livestock_id),
       );
+      const message = blockerMessage(blockers);
+      if (message) throw new Error(message);
+
+      const { error: relationDeleteError } = await supabase
+        .from("birth_offspring")
+        .delete()
+        .in(
+          "id",
+          toRemove.map((row) => row.id),
+        );
+
+      if (relationDeleteError) throw new Error(relationDeleteError.message);
+
+      const { error: childDeleteError } = await supabase
+        .from("livestock")
+        .delete()
+        .in(
+          "id",
+          toRemove.map((row) => row.livestock_id),
+        );
+
+      if (childDeleteError) throw new Error(childDeleteError.message);
+    }
+
+    if (targetCount > currentCount) {
+      const addCount = targetCount - currentCount;
+      const prefix = speciesCode.trim().toUpperCase();
+
+      const { data: existingLivestock, error: tagsError } = await supabase
+        .from("livestock")
+        .select("tag_code");
+
+      if (tagsError) throw new Error(tagsError.message);
+
+      const existingTags = (existingLivestock ?? []).map((row) => row.tag_code);
+      const childrenToInsert = Array.from({ length: addCount }, () => {
+        const tagCode = formatTagCode(
+          prefix,
+          nextTagNumber(prefix, existingTags),
+        );
+        existingTags.push(tagCode);
+        return {
+          tag_code: tagCode,
+          species_id: mother.species_id,
+          breed_id: mother.breed_id,
+          sex: "unknown",
+          birth_date: input.birthDate,
+          mother_id: motherId,
+          father_id: fatherId,
+          status: "born",
+        };
+      });
+
+      const { data: createdChildren, error: childInsertError } = await supabase
+        .from("livestock")
+        .insert(childrenToInsert)
+        .select("id");
+
+      if (childInsertError || !createdChildren) {
+        throw new Error(
+          childInsertError?.message ?? "Gagal membuat data anak ternak.",
+        );
+      }
+
+      const { error: relationInsertError } = await supabase
+        .from("birth_offspring")
+        .insert(
+          createdChildren.map((child) => ({
+            birth_record_id: id,
+            livestock_id: child.id,
+          })),
+        );
+
+      if (relationInsertError) {
+        await supabase
+          .from("livestock")
+          .delete()
+          .in(
+            "id",
+            createdChildren.map((child) => child.id),
+          );
+        throw new Error(relationInsertError.message);
+      }
+    }
+
+    const { data: finalRows, error: finalRowsError } = await supabase
+      .from("birth_offspring")
+      .select("livestock_id")
+      .eq("birth_record_id", id);
+
+    if (finalRowsError) throw new Error(finalRowsError.message);
+
+    const finalIds = (finalRows ?? []).map((row) => row.livestock_id);
+
+    if (finalIds.length > 0) {
+      const { error: syncChildrenError } = await supabase
+        .from("livestock")
+        .update({
+          birth_date: input.birthDate,
+          mother_id: motherId,
+          father_id: fatherId,
+          updated_at: new Date().toISOString(),
+        })
+        .in("id", finalIds);
+
+      if (syncChildrenError) throw new Error(syncChildrenError.message);
     }
 
     const { error } = await supabase
@@ -461,7 +710,7 @@ export async function updateBirthRecord(
         father_id: fatherId,
         reproduction_id: reproductionId,
         birth_date: input.birthDate,
-        number_of_offspring: input.offspringCount,
+        number_of_offspring: finalIds.length,
         notes: input.notes,
       })
       .eq("id", id);
@@ -480,7 +729,7 @@ export async function updateBirthRecord(
 
     return {
       success: true,
-      message: "Catatan kelahiran berhasil diperbarui.",
+      message: "Catatan kelahiran dan data anak berhasil diperbarui.",
     };
   } catch (error) {
     return {
@@ -494,8 +743,8 @@ export async function updateBirthRecord(
 }
 
 /**
- * Menghapus catatan kelahiran dan relasinya.
- * Data anak di livestock tetap dipertahankan.
+ * Menghapus catatan kelahiran beserta anak-anaknya.
+ * Anak hanya dihapus jika belum memiliki data turunan.
  */
 export async function deleteBirthRecord(id: number): Promise<ActionResult> {
   const supabase = await createClient();
@@ -515,6 +764,21 @@ export async function deleteBirthRecord(id: number): Promise<ActionResult> {
       throw new Error("Data kelahiran tidak ditemukan.");
     }
 
+    const { data: offspringRows, error: offspringError } = await supabase
+      .from("birth_offspring")
+      .select("id, livestock_id")
+      .eq("birth_record_id", id);
+
+    if (offspringError) throw new Error(offspringError.message);
+
+    const rows = offspringRows ?? [];
+    const blockers = await findOffspringBlockers(
+      supabase,
+      rows.map((row) => row.livestock_id),
+    );
+    const message = blockerMessage(blockers);
+    if (message) throw new Error(message);
+
     const { error: relationError } = await supabase
       .from("birth_offspring")
       .delete()
@@ -522,6 +786,18 @@ export async function deleteBirthRecord(id: number): Promise<ActionResult> {
 
     if (relationError) {
       throw new Error(relationError.message);
+    }
+
+    if (rows.length > 0) {
+      const { error: childError } = await supabase
+        .from("livestock")
+        .delete()
+        .in(
+          "id",
+          rows.map((row) => row.livestock_id),
+        );
+
+      if (childError) throw new Error(childError.message);
     }
 
     const { error } = await supabase
@@ -563,8 +839,9 @@ export async function deleteBirthRecord(id: number): Promise<ActionResult> {
 
     return {
       success: true,
-      message:
-        "Catatan kelahiran berhasil dihapus. Data anak ternak tetap tersimpan.",
+      message: `Catatan kelahiran berhasil dihapus${
+        rows.length > 0 ? ` beserta ${rows.length} data anak` : ""
+      }.`,
     };
   } catch (error) {
     return {

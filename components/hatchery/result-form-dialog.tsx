@@ -1,5 +1,6 @@
 "use client";
 
+import { useSubmitLock } from "@/lib/use-submit-lock";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
@@ -38,6 +39,7 @@ export function ResultFormDialog({
   const router = useRouter();
   const isEdit = mode === "edit";
   const formId = "hatchery-result-form";
+  const submitLock = useSubmitLock();
 
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -58,6 +60,7 @@ export function ResultFormDialog({
   const maxFailed = Math.max(0, maxAvailable - hatchedNumber);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    if (!submitLock.tryLock()) return;
     event.preventDefault();
 
     const hatched = Number(hatchedCount || 0);

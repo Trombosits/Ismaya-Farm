@@ -135,8 +135,8 @@ function mapWriteError(error: { code?: string; message: string }): ActionState {
   if (error.code === "23505") {
     return {
       ok: false,
-      message: "Nomor invoice sudah digunakan.",
-      fieldErrors: { invoice_number: "Nomor invoice sudah digunakan." },
+      message: "No. invoice sudah terdaftar.",
+      fieldErrors: { invoice_number: "No. invoice sudah terdaftar." },
     };
   }
   if (error.code === "23503") {
