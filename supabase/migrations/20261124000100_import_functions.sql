@@ -41,7 +41,10 @@ begin
     name text,
     reproduction_types text
   )
-  on conflict (code) do nothing;
+  where not exists (
+    select 1 from public.livestock_species s
+    where s.code = upper(trim(r.code))
+  );
 
   get diagnostics v_inserted = row_count;
   return jsonb_build_object(
@@ -538,7 +541,6 @@ begin
       select 1 from public.livestock l
       where lower(l.tag_code) = lower(trim(r.tag_code))
     )
-    on conflict (tag_code) do nothing
     returning tag_code
   )
   select coalesce(array_agg(tag_code), '{}')
@@ -785,8 +787,7 @@ begin
   where not exists (
     select 1 from public.livestock_batches lb
     where lower(lb.batch_code) = lower(trim(r.batch_code))
-  )
-  on conflict (batch_code) do nothing;
+  );
 
   get diagnostics v_inserted = row_count;
   return jsonb_build_object(
