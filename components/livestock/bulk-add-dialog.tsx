@@ -395,7 +395,7 @@ export function BulkAddDialog({
             </p>
           )}
 
-          <Table containerClassName="max-h-[52vh] overflow-y-auto">
+          <Table>
             <THead>
               <tr>
                 <TH className="w-14 text-right">No.</TH>
@@ -409,7 +409,7 @@ export function BulkAddDialog({
               {codes.slice(0, PREVIEW_LIMIT).map((code, index) => (
                 <TR key={code}>
                   <TD className="text-right text-xs text-muted">{index + 1}</TD>
-                  <TD className="font-mono text-[13px] font-semibold">
+                  <TD className="font-mono text-xs font-semibold">
                     {code}
                   </TD>
                   <TD>{speciesName}</TD>

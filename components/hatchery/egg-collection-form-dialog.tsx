@@ -174,10 +174,7 @@ export function EggCollectionFormDialog({
           </Field>
         </FormSection>
 
-        <fieldset className="flex min-w-0 flex-col gap-3">
-          <legend className="text-[11px] font-semibold tracking-wider text-subtle uppercase">
-            Catatan
-          </legend>
+        <FormSection title="Catatan" contentClassName="sm:grid-cols-1">
 
           <Textarea
             name="notes"
@@ -186,7 +183,7 @@ export function EggCollectionFormDialog({
             defaultValue={record?.notes ?? ""}
             placeholder="Catatan tambahan mengenai pengumpulan telur…"
           />
-        </fieldset>
+        </FormSection>
       </form>
     </Dialog>
   );

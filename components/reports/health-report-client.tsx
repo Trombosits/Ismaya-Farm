@@ -260,7 +260,7 @@ export function HealthReportClient({
                     <TD className="whitespace-nowrap text-xs text-muted">
                       {formatDate(record.record_date)}
                     </TD>
-                    <TD className="font-mono text-[13px] font-semibold text-ink">
+                    <TD className="font-mono text-xs font-semibold text-ink">
                       {animal?.tag_code ?? "—"}
                     </TD>
                     <TD>{animal ? speciesName(animal.species_id) : "—"}</TD>

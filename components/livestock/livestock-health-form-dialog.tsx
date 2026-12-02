@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
+import { FormSection } from "@/components/ui/form-section";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { LivestockHealthRecord } from "@/lib/livestock";
@@ -111,6 +112,10 @@ export function LivestockHealthFormDialog({
           </div>
         )}
 
+        <FormSection
+          title="Informasi Kesehatan"
+          description="Tanggal pemeriksaan, kondisi, dan diagnosis ternak."
+        >
         <Field 
           label="Tanggal Pemeriksaan" 
           htmlFor="lh-date" 
@@ -156,6 +161,9 @@ export function LivestockHealthFormDialog({
           )}
         </Field>
 
+        </FormSection>
+
+        <FormSection title="Catatan" contentClassName="sm:grid-cols-1">
         <Field label="Catatan" htmlFor="lh-notes">
           <Textarea
             id="lh-notes"
@@ -169,6 +177,7 @@ export function LivestockHealthFormDialog({
             <p className="text-xs text-red-500 mt-1">{state.fieldErrors.notes}</p>
           )}
         </Field>
+        </FormSection>
       </form>
     </Dialog>
   );

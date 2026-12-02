@@ -6,6 +6,7 @@ import { Download, FileUp } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { FormPanel } from "@/components/ui/form-panel";
 import { Input } from "@/components/ui/input";
 import { checkHeaders, parseCsvFile } from "@/lib/import/csv";
 import type {
@@ -197,49 +198,53 @@ export function ImportDialog({
       }
     >
       <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-2 rounded-md border border-border bg-panel p-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="text-xs text-muted">
-            {notes ??
-              "Format file harus sama dengan hasil Export. Baris yang sudah ada akan dilewati."}
-          </div>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={onDownloadTemplate}
-            className="shrink-0"
-          >
-            <Download aria-hidden className="size-3.5" />
-            Unduh Template
-          </Button>
-        </div>
+        <FormPanel
+          title="Berkas CSV"
+          description={`${templateFilename} · maksimal 5 MB / 5.000 baris.`}
+        >
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-2 rounded-md border border-border bg-panel p-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="text-xs text-muted">
+                {notes ??
+                  "Format file harus sama dengan hasil Export. Baris yang sudah ada akan dilewati."}
+              </div>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={onDownloadTemplate}
+                className="shrink-0"
+              >
+                <Download aria-hidden className="size-3.5" />
+                Unduh Template
+              </Button>
+            </div>
 
-        <div className="flex flex-col gap-1.5">
-          <label
-            htmlFor="import-file"
-            className="text-xs font-medium text-ink"
-          >
-            File CSV
-          </label>
-          <Input
-            key={open ? "open" : "closed"}
-            id="import-file"
-            type="file"
-            accept=".csv,text/csv"
-            onChange={handleFileChange}
-            disabled={pending}
-            className="h-auto py-2"
-          />
-          <p className="text-xs text-subtle">
-            {templateFilename} · maksimal 5 MB / 5.000 baris.
-          </p>
-          {fileName ? (
-            <p className="flex items-center gap-1.5 text-xs text-muted">
-              <FileUp aria-hidden className="size-3.5" />
-              {fileName}
-            </p>
-          ) : null}
-        </div>
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="import-file"
+                className="text-xs font-medium text-ink"
+              >
+                File CSV
+              </label>
+              <Input
+                key={open ? "open" : "closed"}
+                id="import-file"
+                type="file"
+                accept=".csv,text/csv"
+                onChange={handleFileChange}
+                disabled={pending}
+                className="h-auto py-2"
+              />
+              {fileName ? (
+                <p className="flex items-center gap-1.5 text-xs text-muted">
+                  <FileUp aria-hidden className="size-3.5" />
+                  {fileName}
+                </p>
+              ) : null}
+            </div>
+          </div>
+        </FormPanel>
 
         {error ? (
           <div

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
+import { FormSection } from "@/components/ui/form-section";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -98,6 +99,10 @@ export function ProductCategoryFormDialog({
           </p>
         ) : null}
 
+        <FormSection
+          title="Informasi Kategori Produk"
+          description="Nama kategori dan status penggunaannya."
+        >
         <Field
           label="Nama"
           htmlFor="pc-name"
@@ -125,6 +130,7 @@ export function ProductCategoryFormDialog({
             <span className="text-sm text-muted">Kategori aktif digunakan</span>
           </div>
         </div>
+        </FormSection>
       </form>
     </Dialog>
   );

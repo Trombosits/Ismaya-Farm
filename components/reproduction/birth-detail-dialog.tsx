@@ -8,6 +8,7 @@ import {
   DescriptionList,
 } from "@/components/ui/description-list";
 import { Dialog } from "@/components/ui/dialog";
+import { FormPanel } from "@/components/ui/form-panel";
 import { formatDate } from "@/lib/livestock";
 import type { BirthRecord } from "@/lib/reproduction";
 
@@ -50,51 +51,52 @@ export function BirthDetailDialog({
         </Button>
       }
     >
-      <div className="flex flex-col gap-5">
-        <DescriptionList columns={2}>
-          <DescriptionItem label="Induk Betina">
-            {mother ? (
-              <span>
-                {mother.tag_code} - {mother.breed_name}
-              </span>
-            ) : (
-              "Data tidak tersedia"
-            )}
-          </DescriptionItem>
+      <div className="flex flex-col gap-4">
+        <FormPanel
+          title="Informasi Kelahiran"
+          description="Induk, tanggal lahir, dan jumlah anak."
+        >
+          <DescriptionList columns={2}>
+            <DescriptionItem label="Induk Betina">
+              {mother ? (
+                <span>
+                  {mother.tag_code} - {mother.breed_name}
+                </span>
+              ) : (
+                "Data tidak tersedia"
+              )}
+            </DescriptionItem>
 
-          <DescriptionItem label="Induk Jantan">
-            {father ? (
-              <span>
-                {father.tag_code} - {father.breed_name}
-              </span>
-            ) : (
-              "Tidak diketahui"
-            )}
-          </DescriptionItem>
+            <DescriptionItem label="Induk Jantan">
+              {father ? (
+                <span>
+                  {father.tag_code} - {father.breed_name}
+                </span>
+              ) : (
+                "Tidak diketahui"
+              )}
+            </DescriptionItem>
 
-          <DescriptionItem label="Tanggal Lahir">
-            {formatDate(record.birth_date)}
-          </DescriptionItem>
+            <DescriptionItem label="Tanggal Lahir">
+              {formatDate(record.birth_date)}
+            </DescriptionItem>
 
-          <DescriptionItem label="Jumlah Anak">
-            {record.number_of_offspring}
-          </DescriptionItem>
-        </DescriptionList>
+            <DescriptionItem label="Jumlah Anak">
+              {record.number_of_offspring}
+            </DescriptionItem>
+          </DescriptionList>
+        </FormPanel>
 
         {record.notes ? (
-          <div className="flex flex-col gap-1">
-            <span className="text-[11px] font-semibold tracking-wider text-subtle uppercase">
-              Catatan
-            </span>
+          <FormPanel title="Catatan">
             <p className="text-sm text-ink">{record.notes}</p>
-          </div>
+          </FormPanel>
         ) : null}
 
-        <div className="flex flex-col gap-2">
-          <span className="text-[11px] font-semibold tracking-wider text-subtle uppercase">
-            Anak Ternak
-          </span>
-
+        <FormPanel
+          title="Anak Ternak"
+          description="Data ternak yang tercatat dari kelahiran ini."
+        >
           {offspring.length === 0 ? (
             <p className="text-sm text-muted">
               Belum ada data anak yang tercatat.
@@ -108,7 +110,7 @@ export function BirthDetailDialog({
                       href={`/livestock/${item.livestock.id}`}
                       className="flex items-center justify-between gap-3 px-3 py-2 text-sm transition-colors hover:bg-panel"
                     >
-                      <span className="font-mono text-[13px] font-semibold text-ink">
+                      <span className="font-mono text-xs font-semibold text-ink">
                         {item.livestock.tag_code}
                       </span>
 
@@ -125,7 +127,7 @@ export function BirthDetailDialog({
               ))}
             </ul>
           )}
-        </div>
+        </FormPanel>
       </div>
     </Dialog>
   );

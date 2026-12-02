@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
+import { FormSection } from "@/components/ui/form-section";
 import { Input } from "@/components/ui/input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Textarea } from "@/components/ui/textarea";
@@ -177,14 +178,14 @@ export function BirthFormDialog({
       <form
         id={formId}
         onSubmit={handleSubmit}
-        className="scrollbar-thin flex max-h-[70vh] flex-col gap-4 overflow-y-auto"
+        className="flex flex-col gap-4"
       >
-        <fieldset className="flex flex-col gap-2">
-          <legend className="text-[11px] font-semibold tracking-wider text-subtle uppercase">
-            Sumber Data
-          </legend>
-
-          <div className="grid gap-2 sm:grid-cols-2">
+        <FormSection
+          title="Sumber Data"
+          description="Tentukan apakah kelahiran mengikuti data perkawinan atau dicatat manual."
+          contentClassName="sm:grid-cols-1"
+        >
+          <div className="flex flex-col gap-2">
             <label
               className={cn(
                 "flex cursor-pointer items-start gap-2 rounded-md border px-3 py-2 transition-colors",
@@ -233,10 +234,14 @@ export function BirthFormDialog({
               Sumber data kelahiran tidak dapat diubah saat edit.
             </p>
           ) : null}
-        </fieldset>
+        </FormSection>
 
         {source === "matched" ? (
-          <>
+          <FormSection
+            title="Data Perkawinan"
+            description="Pilih perkawinan yang belum memiliki catatan kelahiran."
+            contentClassName="sm:grid-cols-1"
+          >
             <Field label="Data Perkawinan" htmlFor="bt-reproduction" required>
               <SearchableSelect
                 id="bt-reproduction"
@@ -285,9 +290,12 @@ export function BirthFormDialog({
                 data perkawinan.
               </p>
             ) : null}
-          </>
+          </FormSection>
         ) : (
-          <>
+          <FormSection
+            title="Data Induk"
+            description="Pilih induk betina dan pejantan jika tercatat."
+          >
             <Field label="Induk Betina" htmlFor="bt-mother" required>
               <SearchableSelect
                 id="bt-mother"
@@ -316,9 +324,13 @@ export function BirthFormDialog({
                 disabled={saving}
               />
             </Field>
-          </>
+          </FormSection>
         )}
 
+        <FormSection
+          title="Detail Kelahiran"
+          description="Tanggal lahir dan jumlah anak yang dihasilkan."
+        >
         <Field label="Tanggal Lahir" htmlFor="bt-date" required>
           <Input
             id="bt-date"
@@ -351,7 +363,9 @@ export function BirthFormDialog({
             </p>
           )}
         </Field>
+        </FormSection>
 
+        <FormSection title="Catatan" contentClassName="sm:grid-cols-1">
         <Field label="Catatan" htmlFor="bt-notes">
           <Textarea
             id="bt-notes"
@@ -361,6 +375,7 @@ export function BirthFormDialog({
             placeholder="Catatan tambahan mengenai kelahiran ini…"
           />
         </Field>
+        </FormSection>
 
         {errorMessage ? (
           <p role="alert" className="text-sm text-red-600">

@@ -154,9 +154,9 @@ export function ProductFormDialog({
               id="pr-sku"
               name="sku"
               defaultValue={product?.sku ?? ""}
-              placeholder="Contoh: EGG-001"
+              placeholder="AYM-EGG"
               autoComplete="off"
-              className="font-mono uppercase"
+              className="font-mono uppercase placeholder:font-sans placeholder:normal-case"
               disabled={pending}
             />
           </Field>
@@ -193,18 +193,24 @@ export function ProductFormDialog({
           </Field>
         </FormSection>
 
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="pr-active">Status Aktif</Label>
-          <div className="flex h-9 items-center gap-2">
-            <Checkbox
-              id="pr-active"
-              name="is_active"
-              defaultChecked={product?.is_active ?? true}
-              disabled={pending}
-            />
-            <span className="text-sm text-muted">Produk aktif dijual</span>
+        <FormSection
+          title="Status Produk"
+          description="Produk nonaktif tidak muncul di pilihan penjualan."
+          contentClassName="sm:grid-cols-1"
+        >
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="pr-active">Status Aktif</Label>
+            <div className="flex h-9 items-center gap-2">
+              <Checkbox
+                id="pr-active"
+                name="is_active"
+                defaultChecked={product?.is_active ?? true}
+                disabled={pending}
+              />
+              <span className="text-sm text-muted">Produk aktif dijual</span>
+            </div>
           </div>
-        </div>
+        </FormSection>
       </form>
     </Dialog>
   );

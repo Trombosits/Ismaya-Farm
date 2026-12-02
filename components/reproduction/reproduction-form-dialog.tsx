@@ -134,7 +134,7 @@ export function ReproductionFormDialog({
       <form
         id={formId}
         onSubmit={handleSubmit}
-        className="scrollbar-thin flex max-h-[70vh] flex-col gap-6 overflow-y-auto"
+        className="flex flex-col gap-6"
       >
         {error ? (
           <div className="rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">
@@ -223,10 +223,7 @@ export function ReproductionFormDialog({
           ditambahkan.
         </p>
 
-        <fieldset className="flex min-w-0 flex-col gap-3">
-          <legend className="text-[11px] font-semibold tracking-wider text-subtle uppercase">
-            Catatan
-          </legend>
+        <FormSection title="Catatan" contentClassName="sm:grid-cols-1">
 
           <Textarea
             name="notes"
@@ -235,7 +232,7 @@ export function ReproductionFormDialog({
             defaultValue={record?.notes ?? ""}
             placeholder="Catatan tambahan mengenai perkawinan ini…"
           />
-        </fieldset>
+        </FormSection>
       </form>
     </Dialog>
   );

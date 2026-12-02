@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
+import { FormSection } from "@/components/ui/form-section";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { createSpecies, updateSpecies } from "@/lib/actions/species";
@@ -98,6 +99,10 @@ export function SpeciesFormDialog({
           </p>
         ) : null}
 
+        <FormSection
+          title="Informasi Jenis Ternak"
+          description="Nama, kode unik, dan cara reproduksi ternak."
+        >
         <Field
           label="Nama"
           htmlFor="species-name"
@@ -155,6 +160,7 @@ export function SpeciesFormDialog({
             )}
           </Select>
         </Field>
+        </FormSection>
       </form>
     </Dialog>
   );

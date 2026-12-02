@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { SalesPageClient } from "@/components/sales/sales-page-client";
-import { getBreedList, getLivestockList } from "@/lib/livestock.server";
+import { getLivestockList } from "@/lib/livestock.server";
 import {
   getProductList,
   getSaleListWithItems,
@@ -12,11 +12,10 @@ export const metadata: Metadata = {
 };
 
 export default async function SalesPage() {
-  const [saleDetails, products, livestock, breeds] = await Promise.all([
+  const [saleDetails, products, livestock] = await Promise.all([
     getSaleListWithItems(),
     getProductList(),
     getLivestockList(),
-    getBreedList(),
   ]);
 
   return (
@@ -25,7 +24,6 @@ export default async function SalesPage() {
       saleDetails={saleDetails}
       products={products}
       livestock={livestock}
-      breeds={breeds}
     />
   );
 }

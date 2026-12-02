@@ -234,8 +234,6 @@ export function SaleDetailClient({
           sale={sale}
           saleItems={items}
           products={products}
-          livestock={livestock}
-          breeds={breeds}
           onClose={() => setEditOpen(false)}
         />
       ) : null}

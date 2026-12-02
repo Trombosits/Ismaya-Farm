@@ -115,7 +115,7 @@ export function GenealogyTab({
                   href={`/livestock/${child.id}`}
                   className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm transition-colors hover:bg-panel"
                 >
-                  <span className="font-mono text-[13px] font-semibold text-ink">
+                  <span className="font-mono text-xs font-semibold text-ink">
                     {child.tag_code}
                   </span>
                   <span className="text-xs text-muted">

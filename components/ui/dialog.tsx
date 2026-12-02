@@ -45,7 +45,7 @@ export function Dialog({
         if (event.target === ref.current) onClose();
       }}
       className={cn(
-        "m-auto w-[calc(100vw-2rem)] max-w-lg rounded-lg border border-border bg-surface p-0 text-ink backdrop:bg-ink/40",
+        "scrollbar-thin m-auto max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-lg overflow-y-auto overscroll-contain rounded-lg border border-border bg-surface p-0 text-ink backdrop:bg-ink/40",
         className,
       )}
     >

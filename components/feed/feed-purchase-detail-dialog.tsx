@@ -6,6 +6,7 @@ import {
   DescriptionList,
 } from "@/components/ui/description-list";
 import { Dialog } from "@/components/ui/dialog";
+import { FormPanel } from "@/components/ui/form-panel";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import {
   getFeedTypeName,
@@ -45,23 +46,34 @@ export function FeedPurchaseDetailDialog({
         </Button>
       }
     >
-      <div className="flex flex-col gap-5">
-        <DescriptionList columns={2}>
-          <DescriptionItem label="Tanggal">
-            {formatDate(purchase.purchase_date)}
-          </DescriptionItem>
-          <DescriptionItem label="Supplier">
-            {purchase.supplier || "—"}
-          </DescriptionItem>
-          <DescriptionItem label="No. Invoice">
-            <span className="font-mono">{purchase.invoice_number || "—"}</span>
-          </DescriptionItem>
-          <DescriptionItem label="Total Pembelian">
-            <span className="font-semibold">{formatCurrency(total)}</span>
-          </DescriptionItem>
-        </DescriptionList>
+      <div className="flex flex-col gap-4">
+        <FormPanel
+          title="Informasi Pembelian"
+          description="Tanggal, supplier, invoice, dan total pembelian."
+        >
+          <DescriptionList columns={2}>
+            <DescriptionItem label="Tanggal">
+              {formatDate(purchase.purchase_date)}
+            </DescriptionItem>
+            <DescriptionItem label="Supplier">
+              {purchase.supplier || "—"}
+            </DescriptionItem>
+            <DescriptionItem label="No. Invoice">
+              <span className="font-mono">
+                {purchase.invoice_number || "—"}
+              </span>
+            </DescriptionItem>
+            <DescriptionItem label="Total Pembelian">
+              <span className="font-semibold">{formatCurrency(total)}</span>
+            </DescriptionItem>
+          </DescriptionList>
+        </FormPanel>
 
-        <Table className="min-w-[520px]">
+        <FormPanel
+          title="Item Pakan"
+          description="Rincian pakan yang dibeli pada transaksi ini."
+        >
+          <Table className="min-w-[520px]">
           <THead>
             <tr>
               <TH>Jenis Pakan</TH>
@@ -88,15 +100,13 @@ export function FeedPurchaseDetailDialog({
               </TR>
             ))}
           </TBody>
-        </Table>
+          </Table>
+        </FormPanel>
 
         {purchase.notes ? (
-          <div className="flex flex-col gap-1">
-            <span className="text-[11px] font-semibold tracking-wider text-subtle uppercase">
-              Catatan
-            </span>
+          <FormPanel title="Catatan">
             <p className="text-sm text-ink">{purchase.notes}</p>
-          </div>
+          </FormPanel>
         ) : null}
       </div>
     </Dialog>

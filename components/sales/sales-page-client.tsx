@@ -21,7 +21,7 @@ import { TableStatePanel } from "@/components/ui/table-state-panel";
 import { TableToolbar, TableToolbarGroup } from "@/components/ui/table-toolbar";
 import { deleteSale } from "@/lib/actions/sales";
 import { formatCurrency } from "@/lib/format";
-import { formatDate, type Livestock, type LivestockBreed } from "@/lib/livestock";
+import { formatDate, type Livestock } from "@/lib/livestock";
 import type { Product, Sale, SaleDetail } from "@/lib/products";
 
 const PAGE_SIZE = 10;
@@ -31,13 +31,11 @@ export function SalesPageClient({
   saleDetails,
   products,
   livestock,
-  breeds,
 }: {
   sales: Sale[];
   saleDetails: SaleDetail[];
   products: Product[];
   livestock: Livestock[];
-  breeds: LivestockBreed[];
 }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
@@ -284,7 +282,7 @@ export function SalesPageClient({
                   <button
                     type="button"
                     onClick={() => router.push(`/sales/${sale.id}`)}
-                    className="font-mono text-[13px] font-semibold text-ink transition-colors hover:text-brand-700"
+                    className="font-mono text-xs font-semibold text-ink transition-colors hover:text-brand-700"
                   >
                     {sale.invoice_number}
                   </button>
@@ -318,8 +316,6 @@ export function SalesPageClient({
           open
           mode="create"
           products={products}
-          livestock={livestock}
-          breeds={breeds}
           onClose={() => setAddOpen(false)}
         />
       ) : null}
@@ -331,8 +327,6 @@ export function SalesPageClient({
           sale={editing}
           saleItems={editingItems}
           products={products}
-          livestock={livestock}
-          breeds={breeds}
           onClose={() => setEditing(null)}
         />
       ) : null}

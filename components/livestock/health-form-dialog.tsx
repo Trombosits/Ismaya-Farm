@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
+import { FormSection } from "@/components/ui/form-section";
 import { Input } from "@/components/ui/input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Textarea } from "@/components/ui/textarea";
@@ -148,6 +149,10 @@ export function HealthFormDialog({
           </div>
         )}
 
+        <FormSection
+          title="Informasi Kesehatan"
+          description="Ternak, tanggal pemeriksaan, kondisi, dan diagnosis."
+        >
         <Field label="Ternak" htmlFor="health-livestock" required>
           <SearchableSelect
             id="health-livestock"
@@ -207,6 +212,9 @@ export function HealthFormDialog({
           )}
         </Field>
 
+        </FormSection>
+
+        <FormSection title="Catatan" contentClassName="sm:grid-cols-1">
         <Field label="Catatan" htmlFor="health-notes">
           <Textarea
             id="health-notes"
@@ -220,6 +228,7 @@ export function HealthFormDialog({
             <p className="text-xs text-red-500 mt-1">{state.fieldErrors.notes}</p>
           )}
         </Field>
+        </FormSection>
       </form>
     </Dialog>
   );

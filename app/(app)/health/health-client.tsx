@@ -316,7 +316,7 @@ export default function HealthClient({
                         href={`/livestock/${animal.id}`}
                         className="flex flex-col transition-colors hover:text-brand-700"
                       >
-                        <span className="font-mono text-[13px] font-semibold text-ink">
+                        <span className="font-mono text-xs font-semibold text-ink">
                           {animal.tag_code}
                         </span>
                         <span className="text-[11px] text-subtle">

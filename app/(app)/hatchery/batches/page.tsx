@@ -254,7 +254,7 @@ export default function HatcheryBatchesPage() {
                   <button
                     type="button"
                     onClick={() => router.push(`/hatchery/batches/${batch.id}`)}
-                    className="font-mono text-[13px] font-semibold text-ink transition-colors hover:text-brand-700"
+                    className="font-mono text-xs font-semibold text-ink transition-colors hover:text-brand-700"
                   >
                     {batch.batch_code}
                   </button>

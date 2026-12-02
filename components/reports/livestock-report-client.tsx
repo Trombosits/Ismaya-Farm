@@ -249,7 +249,7 @@ export function LivestockReportClient({ livestock, species, breeds }: Props) {
             <TBody>
               {rows.map((animal) => (
                 <TR key={animal.id}>
-                  <TD className="font-mono text-[13px] font-semibold text-ink">
+                  <TD className="font-mono text-xs font-semibold text-ink">
                     {animal.tag_code}
                   </TD>
                   <TD>{speciesName(animal.species_id)}</TD>

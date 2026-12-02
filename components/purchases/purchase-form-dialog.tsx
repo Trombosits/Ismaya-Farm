@@ -7,6 +7,7 @@ import { Plus, Trash } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
+import { FormPanel } from "@/components/ui/form-panel";
 import { FormSection } from "@/components/ui/form-section";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -141,7 +142,7 @@ export function PurchaseFormDialog({
           ? "Perbarui data pembelian."
           : "Catat pembelian beserta itemnya."
       }
-      className="max-w-3xl"
+      className="max-[899px]:max-w-none min-[900px]:w-[75vw] min-[900px]:max-w-7xl"
       footer={
         <>
           <Button
@@ -161,7 +162,7 @@ export function PurchaseFormDialog({
       <form
         id={formId}
         onSubmit={handleSubmit}
-        className="scrollbar-thin flex max-h-[72vh] flex-col gap-6 overflow-y-auto"
+        className="flex flex-col gap-6"
       >
         {generalError ? (
           <p
@@ -226,11 +227,10 @@ export function PurchaseFormDialog({
           </Field>
         </FormSection>
 
-        <fieldset className="flex min-w-0 flex-col gap-3">
-          <legend className="text-[11px] font-semibold tracking-wider text-subtle uppercase">
-            Item Pembelian
-          </legend>
-
+        <FormPanel
+          title="Item Pembelian"
+          description="Daftar barang atau kebutuhan operasional yang dibeli."
+        >
           <div className="hidden grid-cols-[minmax(0,1fr)_4.5rem_4.5rem_7rem_7rem_2rem] gap-2 px-1 text-[11px] font-semibold tracking-wider text-subtle uppercase sm:grid">
             <span>Nama Item</span>
             <span>Qty</span>
@@ -348,12 +348,9 @@ export function PurchaseFormDialog({
               </span>
             </div>
           </div>
-        </fieldset>
+        </FormPanel>
 
-        <fieldset className="flex min-w-0 flex-col gap-3">
-          <legend className="text-[11px] font-semibold tracking-wider text-subtle uppercase">
-            Catatan
-          </legend>
+        <FormSection title="Catatan" contentClassName="sm:grid-cols-1">
           <Textarea
             name="notes"
             aria-label="Catatan"
@@ -362,7 +359,7 @@ export function PurchaseFormDialog({
             placeholder="Catatan tambahan mengenai pembelian ini…"
             disabled={pending}
           />
-        </fieldset>
+        </FormSection>
       </form>
     </Dialog>
   );

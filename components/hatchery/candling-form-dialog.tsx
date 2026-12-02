@@ -181,10 +181,7 @@ export function CandlingFormDialog({
           </Field>
         </FormSection>
 
-        <fieldset className="flex min-w-0 flex-col gap-3">
-          <legend className="text-[11px] font-semibold tracking-wider text-subtle uppercase">
-            Catatan
-          </legend>
+        <FormSection title="Catatan" contentClassName="sm:grid-cols-1">
 
           <Textarea
             name="notes"
@@ -193,7 +190,7 @@ export function CandlingFormDialog({
             defaultValue={record?.notes ?? ""}
             placeholder="Catatan tambahan mengenai candling…"
           />
-        </fieldset>
+        </FormSection>
 
         {errorMessage && (
           <p className="text-sm text-red-500" role="alert">

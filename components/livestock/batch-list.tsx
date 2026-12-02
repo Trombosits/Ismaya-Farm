@@ -235,7 +235,7 @@ export function BatchList({
                   <button
                     type="button"
                     onClick={() => router.push(`/livestock/batches/${batch.id}`)}
-                    className="font-mono text-[13px] font-semibold text-ink transition-colors hover:text-brand-700"
+                    className="font-mono text-xs font-semibold text-ink transition-colors hover:text-brand-700"
                   >
                     {batch.batch_code}
                   </button>

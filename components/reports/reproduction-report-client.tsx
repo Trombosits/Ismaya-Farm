@@ -223,10 +223,10 @@ export function ReproductionReportClient({
                     <TD className="whitespace-nowrap text-xs text-muted">
                       {formatDate(record.mating_date)}
                     </TD>
-                    <TD className="font-mono text-[13px] font-semibold text-ink">
+                    <TD className="font-mono text-xs font-semibold text-ink">
                       {female?.tag_code ?? "—"}
                     </TD>
-                    <TD className="font-mono text-[13px] text-muted">
+                    <TD className="font-mono text-xs text-muted">
                       {male?.tag_code ?? "—"}
                     </TD>
                     <TD className="whitespace-nowrap text-xs text-muted">

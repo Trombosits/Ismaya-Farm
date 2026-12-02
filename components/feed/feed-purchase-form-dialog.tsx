@@ -7,6 +7,7 @@ import { Plus, Trash } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
+import { FormPanel } from "@/components/ui/form-panel";
 import { FormSection } from "@/components/ui/form-section";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -150,7 +151,7 @@ export function FeedPurchaseFormDialog({
           ? "Perbarui data pembelian pakan."
           : "Catat pembelian pakan beserta itemnya."
       }
-      className="max-w-3xl"
+      className="max-[899px]:max-w-none min-[900px]:w-[75vw] min-[900px]:max-w-7xl"
       footer={
         <>
           <Button
@@ -170,7 +171,7 @@ export function FeedPurchaseFormDialog({
       <form
         id={formId}
         onSubmit={handleSubmit}
-        className="scrollbar-thin flex max-h-[72vh] flex-col gap-6 overflow-y-auto"
+        className="flex flex-col gap-6"
       >
         {generalError ? (
           <p
@@ -221,7 +222,7 @@ export function FeedPurchaseFormDialog({
               id="fp-invoice"
               name="invoice_number"
               defaultValue={purchase?.invoice_number ?? ""}
-              placeholder="Contoh: INV-2026-0920"
+              placeholder=""
               autoComplete="off"
               className="font-mono"
               disabled={pending}
@@ -229,11 +230,10 @@ export function FeedPurchaseFormDialog({
           </Field>
         </FormSection>
 
-        <fieldset className="flex min-w-0 flex-col gap-3">
-          <legend className="text-[11px] font-semibold tracking-wider text-subtle uppercase">
-            Item Pakan
-          </legend>
-
+        <FormPanel
+          title="Item Pakan"
+          description="Rincian jenis pakan yang dibeli beserta jumlah dan harganya."
+        >
           <div className="hidden grid-cols-[minmax(0,1fr)_5rem_7rem_7rem_2rem] gap-2 px-1 text-[11px] font-semibold tracking-wider text-subtle uppercase sm:grid">
             <span>Jenis Pakan</span>
             <span>Qty</span>
@@ -358,12 +358,9 @@ export function FeedPurchaseFormDialog({
               </span>
             </div>
           </div>
-        </fieldset>
+        </FormPanel>
 
-        <fieldset className="flex min-w-0 flex-col gap-3">
-          <legend className="text-[11px] font-semibold tracking-wider text-subtle uppercase">
-            Catatan
-          </legend>
+        <FormSection title="Catatan" contentClassName="sm:grid-cols-1">
           <Textarea
             name="notes"
             aria-label="Catatan"
@@ -372,7 +369,7 @@ export function FeedPurchaseFormDialog({
             placeholder="Catatan tambahan mengenai pembelian ini…"
             disabled={pending}
           />
-        </fieldset>
+        </FormSection>
       </form>
     </Dialog>
   );

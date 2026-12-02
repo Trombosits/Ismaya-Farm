@@ -1,32 +1,26 @@
 "use client";
 
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Trash, X } from "lucide-react";
+import { Plus, Trash } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
-import { FormSection } from "@/components/ui/form-section";
+import { FormPanel } from "@/components/ui/form-panel";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { createSale, updateSale } from "@/lib/actions/sales";
 import type { ActionState } from "@/lib/actions/types";
 import { formatCurrency } from "@/lib/format";
-import type { Livestock, LivestockBreed } from "@/lib/livestock";
-import type {
-  Product,
-  Sale,
-  SaleItemDetail,
-} from "@/lib/products";
+import type { Product, Sale, SaleItemDetail } from "@/lib/products";
 
 interface SaleItemRow {
   key: string;
   product_id: string;
   quantity: string;
   unit_price: string;
-  livestockIds: string[];
 }
 
 interface SaleFormDialogProps {
@@ -36,8 +30,6 @@ interface SaleFormDialogProps {
   sale?: Sale | null;
   saleItems?: SaleItemDetail[];
   products: Product[];
-  livestock: Livestock[];
-  breeds: LivestockBreed[];
 }
 
 function buildInitialItems(saleItems?: SaleItemDetail[]): SaleItemRow[] {
@@ -47,12 +39,10 @@ function buildInitialItems(saleItems?: SaleItemDetail[]): SaleItemRow[] {
       product_id: item.product_id,
       quantity: String(item.quantity),
       unit_price: String(item.unit_price),
-      livestockIds: item.livestock_ids,
     }));
   }
-  return [
-    { key: "row-0", product_id: "", quantity: "", unit_price: "", livestockIds: [] },
-  ];
+
+  return [{ key: "row-0", product_id: "", quantity: "", unit_price: "" }];
 }
 
 export function SaleFormDialog({
@@ -62,8 +52,6 @@ export function SaleFormDialog({
   sale,
   saleItems,
   products,
-  livestock,
-  breeds,
 }: SaleFormDialogProps) {
   const router = useRouter();
   const isEdit = mode === "edit";
@@ -75,24 +63,6 @@ export function SaleFormDialog({
   const [items, setItems] = useState<SaleItemRow[]>(() =>
     buildInitialItems(saleItems),
   );
-
-  const breedNameById = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const breed of breeds) map.set(String(breed.id), breed.name);
-    return map;
-  }, [breeds]);
-
-  const livestockById = useMemo(() => {
-    const map = new Map<string, Livestock>();
-    for (const animal of livestock) map.set(String(animal.id), animal);
-    return map;
-  }, [livestock]);
-
-  function livestockLabel(id: string): string {
-    const animal = livestockById.get(id);
-    if (!animal) return "Tidak tercatat";
-    return `${animal.tag_code} — ${breedNameById.get(String(animal.breed_id)) ?? "—"}`;
-  }
 
   const total = items.reduce((sum, item) => {
     const value = Number(item.quantity) * Number(item.unit_price);
@@ -109,38 +79,12 @@ export function SaleFormDialog({
     const key = `row-${keyCounter.current++}`;
     setItems((current) => [
       ...current,
-      { key, product_id: "", quantity: "", unit_price: "", livestockIds: [] },
+      { key, product_id: "", quantity: "", unit_price: "" },
     ]);
   }
 
   function removeItem(key: string) {
     setItems((current) => current.filter((item) => item.key !== key));
-  }
-
-  function addLivestock(key: string, livestockId: string) {
-    if (!livestockId) return;
-    setItems((current) =>
-      current.map((item) =>
-        item.key === key && !item.livestockIds.includes(livestockId)
-          ? { ...item, livestockIds: [...item.livestockIds, livestockId] }
-          : item,
-      ),
-    );
-  }
-
-  function removeLivestock(key: string, livestockId: string) {
-    setItems((current) =>
-      current.map((item) =>
-        item.key === key
-          ? {
-              ...item,
-              livestockIds: item.livestockIds.filter(
-                (id) => id !== livestockId,
-              ),
-            }
-          : item,
-      ),
-    );
   }
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -153,7 +97,7 @@ export function SaleFormDialog({
           product_id: item.product_id === "" ? 0 : Number(item.product_id),
           quantity: Number(item.quantity),
           unit_price: Number(item.unit_price),
-          livestock_ids: item.livestockIds.map((id) => Number(id)),
+          livestock_ids: [],
         })),
       ),
     );
@@ -184,13 +128,14 @@ export function SaleFormDialog({
       title={isEdit ? "Edit Penjualan" : "Tambah Penjualan"}
       description={
         isEdit
-          ? "Perbarui data penjualan."
-          : "Catat penjualan beserta itemnya."
+          ? "Perbarui transaksi penjualan dan itemnya."
+          : "Catat transaksi penjualan beserta produk yang dijual."
       }
-      className="max-w-3xl"
+      className="max-[899px]:max-w-none min-[900px]:w-[75vw] min-[900px]:max-w-7xl"
       footer={
         <>
           <Button
+            type="button"
             variant="secondary"
             size="sm"
             onClick={onClose}
@@ -199,7 +144,7 @@ export function SaleFormDialog({
             Batal
           </Button>
           <Button type="submit" form={formId} size="sm" loading={pending}>
-            Simpan
+            {isEdit ? "Simpan Perubahan" : "Simpan Penjualan"}
           </Button>
         </>
       }
@@ -207,7 +152,7 @@ export function SaleFormDialog({
       <form
         id={formId}
         onSubmit={handleSubmit}
-        className="scrollbar-thin flex max-h-[72vh] flex-col gap-6 overflow-y-auto"
+        className="flex flex-col gap-4"
       >
         {generalError ? (
           <p
@@ -218,101 +163,106 @@ export function SaleFormDialog({
           </p>
         ) : null}
 
-        <FormSection title="Informasi Penjualan">
-          <Field
-            label="Tanggal"
-            htmlFor="sl-date"
-            required
-            error={fieldErrors?.sale_date}
-          >
-            <Input
-              id="sl-date"
-              name="sale_date"
-              type="date"
-              defaultValue={sale?.sale_date ?? ""}
-              disabled={pending}
-            />
-          </Field>
-          <Field
-            label="Nama Customer"
-            htmlFor="sl-customer"
-            required
-            error={fieldErrors?.customer_name}
-          >
-            <Input
-              id="sl-customer"
-              name="customer_name"
-              defaultValue={sale?.customer_name ?? ""}
-              placeholder=""
-              autoComplete="off"
-              disabled={pending}
-            />
-          </Field>
-          <Field
-            label="No. Telepon"
-            htmlFor="sl-phone"
-            error={fieldErrors?.customer_phone}
-          >
-            <Input
-              id="sl-phone"
-              name="customer_phone"
-              defaultValue={sale?.customer_phone ?? ""}
-              placeholder="0812-3456-7890"
-              autoComplete="off"
-              disabled={pending}
-            />
-          </Field>
-          <Field
-            label="No. Invoice"
-            htmlFor="sl-invoice"
-            error={fieldErrors?.invoice_number}
-            hint="Kosongkan untuk dibuat otomatis."
-          >
-            <Input
-              id="sl-invoice"
-              name="invoice_number"
-              defaultValue={sale?.invoice_number ?? ""}
-              placeholder="Contoh: INV-S-2026-0920"
-              autoComplete="off"
-              className="font-mono"
-              disabled={pending}
-            />
-          </Field>
-        </FormSection>
+        <FormPanel
+          title="Informasi Penjualan"
+          description="Tanggal transaksi, customer, dan nomor invoice."
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field
+              label="Tanggal"
+              htmlFor="sl-date"
+              required
+              error={fieldErrors?.sale_date}
+            >
+              <Input
+                id="sl-date"
+                name="sale_date"
+                type="date"
+                defaultValue={sale?.sale_date ?? ""}
+                disabled={pending}
+              />
+            </Field>
 
-        <fieldset className="flex min-w-0 flex-col gap-3">
-          <legend className="text-[11px] font-semibold tracking-wider text-subtle uppercase">
-            Item Penjualan
-          </legend>
+            <Field
+              label="Nama Customer"
+              htmlFor="sl-customer"
+              required
+              error={fieldErrors?.customer_name}
+            >
+              <Input
+                id="sl-customer"
+                name="customer_name"
+                defaultValue={sale?.customer_name ?? ""}
+                placeholder="Nama customer atau toko"
+                autoComplete="off"
+                disabled={pending}
+              />
+            </Field>
 
-          <div className="hidden grid-cols-[minmax(0,1fr)_5rem_7rem_7rem_2rem] gap-2 px-1 text-[11px] font-semibold tracking-wider text-subtle uppercase sm:grid">
-            <span>Produk</span>
-            <span>Qty</span>
-            <span>Harga Satuan</span>
-            <span className="text-right">Subtotal</span>
-            <span className="sr-only">Aksi</span>
+            <Field
+              label="No. Telepon"
+              htmlFor="sl-phone"
+              error={fieldErrors?.customer_phone}
+            >
+              <Input
+                id="sl-phone"
+                name="customer_phone"
+                defaultValue={sale?.customer_phone ?? ""}
+                placeholder="08xxxxxxxxxx"
+                autoComplete="off"
+                inputMode="tel"
+                disabled={pending}
+              />
+            </Field>
+
+            <Field
+              label="No. Invoice"
+              htmlFor="sl-invoice"
+              error={fieldErrors?.invoice_number}
+              hint="Kosongkan untuk dibuat otomatis."
+            >
+              <Input
+                id="sl-invoice"
+                name="invoice_number"
+                defaultValue={sale?.invoice_number ?? ""}
+                placeholder="INV-S-2026-0001"
+                autoComplete="off"
+                className="font-mono placeholder:font-sans"
+                disabled={pending}
+              />
+            </Field>
           </div>
+        </FormPanel>
 
-          <div className="flex flex-col gap-3">
-            {items.map((item) => {
-              const subtotal =
-                Number(item.quantity) * Number(item.unit_price) || 0;
-              const availableLivestock = livestock.filter(
-                (animal) =>
-                  !item.livestockIds.includes(String(animal.id)),
-              );
-              const rowProducts = products.filter(
-                (product) =>
-                  product.is_active || product.id === item.product_id,
-              );
-              return (
-                <div
-                  key={item.key}
-                  className="flex flex-col gap-2 border-b border-border pb-3 last:border-0 last:pb-0"
-                >
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_5rem_7rem_7rem_2rem] sm:items-center">
+        <FormPanel
+          title="Item Penjualan"
+          description="Pilih produk, jumlah, dan harga jual per item."
+        >
+          <div className="overflow-hidden rounded-md border border-border">
+            <div className="hidden grid-cols-[minmax(0,1fr)_4.5rem_7rem_7rem_2.25rem] gap-3 border-b border-border bg-panel px-3 py-2 text-[11px] font-semibold tracking-wider text-subtle uppercase sm:grid">
+              <span>Produk</span>
+              <span>Qty</span>
+              <span>Harga Satuan</span>
+              <span className="text-right">Subtotal</span>
+              <span className="sr-only">Aksi</span>
+            </div>
+
+            <div className="divide-y divide-border">
+              {items.map((item) => {
+                const subtotal =
+                  Number(item.quantity) * Number(item.unit_price) || 0;
+                const rowProducts = products.filter(
+                  (product) =>
+                    product.is_active || product.id === item.product_id,
+                );
+
+                return (
+                  <div
+                    key={item.key}
+                    className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-[minmax(0,1fr)_4.5rem_7rem_7rem_2.25rem] sm:items-center"
+                  >
                     <div className="flex flex-col gap-1">
-                      <span className="text-[11px] text-subtle sm:hidden">
+                      <span className="text-[11px] font-medium text-subtle sm:hidden">
                         Produk
                       </span>
                       <Select
@@ -335,8 +285,9 @@ export function SaleFormDialog({
                         ))}
                       </Select>
                     </div>
+
                     <div className="flex flex-col gap-1">
-                      <span className="text-[11px] text-subtle sm:hidden">
+                      <span className="text-[11px] font-medium text-subtle sm:hidden">
                         Qty
                       </span>
                       <Input
@@ -352,8 +303,9 @@ export function SaleFormDialog({
                         }
                       />
                     </div>
+
                     <div className="flex flex-col gap-1">
-                      <span className="text-[11px] text-subtle sm:hidden">
+                      <span className="text-[11px] font-medium text-subtle sm:hidden">
                         Harga Satuan
                       </span>
                       <Input
@@ -369,77 +321,32 @@ export function SaleFormDialog({
                         }
                       />
                     </div>
+
                     <div className="flex items-center justify-between gap-2 sm:justify-end">
-                      <span className="text-[11px] text-subtle sm:hidden">
+                      <span className="text-[11px] font-medium text-subtle sm:hidden">
                         Subtotal
                       </span>
-                      <span className="text-sm font-medium text-ink">
+                      <span className="text-sm font-semibold text-ink">
                         {formatCurrency(subtotal)}
                       </span>
                     </div>
+
                     <button
                       type="button"
                       aria-label="Hapus item"
                       disabled={pending || items.length === 1}
                       onClick={() => removeItem(item.key)}
-                      className="grid size-8 place-items-center rounded-md text-muted transition-colors hover:bg-danger-soft hover:text-danger disabled:pointer-events-none disabled:opacity-40 sm:justify-self-center"
+                      className="grid size-8 place-items-center justify-self-end rounded-md text-muted transition-colors hover:bg-danger-soft hover:text-danger disabled:pointer-events-none disabled:opacity-40 sm:justify-self-center"
                     >
                       <Trash aria-hidden className="size-3.5" />
                     </button>
                   </div>
-
-                  <div className="flex flex-col gap-1.5">
-                    <span className="text-[11px] font-semibold tracking-wider text-subtle uppercase">
-                      Referensi Ternak (opsional)
-                    </span>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {item.livestockIds.map((id) => (
-                        <span
-                          key={id}
-                          className="inline-flex items-center gap-1 rounded-sm border border-border bg-canvas px-1.5 py-0.5 text-[11px] text-ink"
-                        >
-                          {livestockLabel(id)}
-                          <button
-                            type="button"
-                            aria-label={`Hapus referensi ${livestockLabel(id)}`}
-                            disabled={pending}
-                            onClick={() => removeLivestock(item.key, id)}
-                            className="grid size-4 place-items-center rounded-sm text-subtle transition-colors hover:bg-danger-soft hover:text-danger disabled:pointer-events-none disabled:opacity-40"
-                          >
-                            <X aria-hidden className="size-3" />
-                          </button>
-                        </span>
-                      ))}
-                      <div className="w-full sm:w-56">
-                        <Select
-                          aria-label="Tambah referensi ternak"
-                          value=""
-                          disabled={pending}
-                          onChange={(event) =>
-                            addLivestock(item.key, event.target.value)
-                          }
-                        >
-                          <option value="">Tambah ternak…</option>
-                          {availableLivestock.map((animal) => (
-                            <option
-                              key={animal.id}
-                              value={String(animal.id)}
-                            >
-                              {animal.tag_code} —{" "}
-                              {breedNameById.get(String(animal.breed_id)) ??
-                                "—"}
-                            </option>
-                          ))}
-                        </Select>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
 
-          <div className="flex flex-col gap-3 border-t border-border pt-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <Button
               type="button"
               variant="secondary"
@@ -451,28 +358,31 @@ export function SaleFormDialog({
               <Plus aria-hidden className="size-3.5" />
               Tambah Item
             </Button>
-            <div className="flex items-center justify-between gap-3 sm:justify-end">
-              <span className="text-xs text-muted">Total Penjualan</span>
-              <span className="text-sm font-semibold text-ink">
+
+            <div className="flex items-baseline justify-between gap-4 rounded-md bg-brand-50 px-3 py-2 sm:min-w-56 sm:justify-end">
+              <span className="text-xs font-medium text-brand-800">
+                Total Penjualan
+              </span>
+              <span className="text-base font-semibold text-brand-900">
                 {formatCurrency(total)}
               </span>
             </div>
           </div>
-        </fieldset>
+        </FormPanel>
 
-        <fieldset className="flex min-w-0 flex-col gap-3">
-          <legend className="text-[11px] font-semibold tracking-wider text-subtle uppercase">
-            Catatan
-          </legend>
+        <FormPanel
+          title="Catatan"
+          description="Opsional, untuk informasi tambahan transaksi."
+        >
           <Textarea
             name="notes"
             aria-label="Catatan"
             rows={3}
             defaultValue={sale?.notes ?? ""}
-            placeholder="Catatan tambahan mengenai penjualan ini…"
+            placeholder="Catatan tambahan untuk transaksi ini…"
             disabled={pending}
           />
-        </fieldset>
+        </FormPanel>
       </form>
     </Dialog>
   );

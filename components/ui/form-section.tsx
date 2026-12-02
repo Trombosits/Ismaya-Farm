@@ -1,16 +1,25 @@
+import { cn } from "@/lib/cn";
+
+import { FormPanel } from "./form-panel";
+
 export function FormSection({
   title,
+  description,
   children,
+  contentClassName,
 }: {
   title: string;
+  description?: string;
   children: React.ReactNode;
+  contentClassName?: string;
 }) {
   return (
-    <fieldset className="flex min-w-0 flex-col gap-3">
-      <legend className="text-[11px] font-semibold tracking-wider text-subtle uppercase">
-        {title}
-      </legend>
-      <div className="grid gap-4 sm:grid-cols-2">{children}</div>
-    </fieldset>
+    <FormPanel
+      title={title}
+      description={description}
+      contentClassName={cn("grid gap-4 sm:grid-cols-2", contentClassName)}
+    >
+      {children}
+    </FormPanel>
   );
 }

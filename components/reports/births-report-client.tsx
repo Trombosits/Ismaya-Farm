@@ -168,10 +168,10 @@ export function BirthsReportClient({
                     <TD className="whitespace-nowrap text-xs text-muted">
                       {formatDate(record.birth_date)}
                     </TD>
-                    <TD className="font-mono text-[13px] font-semibold text-ink">
+                    <TD className="font-mono text-xs font-semibold text-ink">
                       {mother?.tag_code ?? "—"}
                     </TD>
-                    <TD className="font-mono text-[13px] text-muted">
+                    <TD className="font-mono text-xs text-muted">
                       {father?.tag_code ?? "—"}
                     </TD>
                     <TD className="text-right font-medium">

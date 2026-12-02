@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
+import { FormSection } from "@/components/ui/form-section";
 import { Input } from "@/components/ui/input";
 import { createUser } from "@/lib/actions/users";
 import type { ActionState } from "@/lib/actions/types";
@@ -77,6 +78,10 @@ export function UserFormDialog({
           </p>
         ) : null}
 
+        <FormSection
+          title="Akun Pengguna"
+          description="Data identitas dan kredensial login pengguna baru."
+        >
         <Field
           label="Nama"
           htmlFor="user-name"
@@ -125,6 +130,7 @@ export function UserFormDialog({
             disabled={pending}
           />
         </Field>
+        </FormSection>
       </form>
     </Dialog>
   );

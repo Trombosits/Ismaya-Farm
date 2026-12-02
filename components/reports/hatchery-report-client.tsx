@@ -224,7 +224,7 @@ export function HatcheryReportClient({
                 const result = firstResultByBatch.get(batch.id);
                 return (
                   <TR key={batch.id}>
-                    <TD className="font-mono text-[13px] font-semibold text-ink">
+                    <TD className="font-mono text-xs font-semibold text-ink">
                       {batch.batch_code}
                     </TD>
                     <TD>{batch.species_name}</TD>
