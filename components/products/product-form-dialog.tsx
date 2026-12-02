@@ -116,11 +116,17 @@ export function ProductFormDialog({
               <option value="" disabled>
                 Pilih kategori
               </option>
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
+              {categories
+                .filter(
+                  (category) =>
+                    category.is_active ||
+                    category.id === product?.category_id,
+                )
+                .map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.name}
+                  </option>
+                ))}
             </Select>
           </Field>
           <Field

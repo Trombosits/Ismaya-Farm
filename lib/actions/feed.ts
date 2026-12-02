@@ -120,9 +120,12 @@ const inventoryTransactionSchema = z.object({
       const parsed = Number(value);
       return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
     }),
-  reference_type: z.enum(["feed_purchase", "feed_usage"], {
-    message: "Reference type tidak valid.",
-  }),
+  reference_type: z.enum(
+    ["feed_purchase", "feed_usage", "feed_production"],
+    {
+      message: "Reference type tidak valid.",
+    },
+  ),
   reference_id: optionalId(),
   notes: z
     .string()
@@ -593,6 +596,33 @@ export async function updateInventoryTransaction(
     return { ok: false, message: "ID transaksi stok tidak valid." };
   }
 
+  const supabase = await createClient();
+
+  const { data: existing, error: existingError } = await supabase
+    .from("feed_inventory_transactions")
+    .select("reference_type")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (existingError) {
+    return {
+      ok: false,
+      message: `Gagal memuat transaksi stok: ${existingError.message}`,
+    };
+  }
+
+  if (!existing) {
+    return { ok: false, message: "Transaksi stok tidak ditemukan." };
+  }
+
+  if (existing.reference_type === "feed_purchase") {
+    return {
+      ok: false,
+      message:
+        "Transaksi stok dari pembelian dikelola melalui halaman Pembelian Pakan.",
+    };
+  }
+
   const parsed = parseInventoryTransaction(formData);
   if (!parsed.success) {
     return {
@@ -602,7 +632,6 @@ export async function updateInventoryTransaction(
     };
   }
 
-  const supabase = await createClient();
   const { error } = await supabase
     .from("feed_inventory_transactions")
     .update(parsed.data)
@@ -622,6 +651,32 @@ export async function deleteInventoryTransaction(
   }
 
   const supabase = await createClient();
+
+  const { data: existing, error: existingError } = await supabase
+    .from("feed_inventory_transactions")
+    .select("reference_type")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (existingError) {
+    return {
+      ok: false,
+      message: `Gagal memuat transaksi stok: ${existingError.message}`,
+    };
+  }
+
+  if (!existing) {
+    return { ok: false, message: "Transaksi stok tidak ditemukan." };
+  }
+
+  if (existing.reference_type === "feed_purchase") {
+    return {
+      ok: false,
+      message:
+        "Transaksi stok dari pembelian dikelola melalui halaman Pembelian Pakan.",
+    };
+  }
+
   const { error } = await supabase
     .from("feed_inventory_transactions")
     .delete()

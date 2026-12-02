@@ -301,6 +301,10 @@ export function SaleFormDialog({
                 (animal) =>
                   !item.livestockIds.includes(String(animal.id)),
               );
+              const rowProducts = products.filter(
+                (product) =>
+                  product.is_active || product.id === item.product_id,
+              );
               return (
                 <div
                   key={item.key}
@@ -324,7 +328,7 @@ export function SaleFormDialog({
                         <option value="" disabled>
                           Pilih produk
                         </option>
-                        {products.map((product) => (
+                        {rowProducts.map((product) => (
                           <option key={product.id} value={product.id}>
                             {product.name}
                           </option>

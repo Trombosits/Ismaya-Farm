@@ -104,7 +104,7 @@ export function FeedUsageReportClient({
         getFeedTypeUnit(feedTypes, transaction.feed_type_id),
     },
     {
-      header: "Reference",
+      header: "Sumber",
       value: (transaction) =>
         `${REFERENCE_TYPE_LABEL[transaction.reference_type]}${
           transaction.reference_id
@@ -211,7 +211,7 @@ export function FeedUsageReportClient({
                 <TH>Tipe Transaksi</TH>
                 <TH className="text-right">Quantity</TH>
                 <TH>Satuan</TH>
-                <TH>Reference</TH>
+                <TH>Sumber</TH>
                 <TH>Catatan</TH>
               </tr>
             </THead>

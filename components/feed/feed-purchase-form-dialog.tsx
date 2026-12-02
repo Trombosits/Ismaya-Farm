@@ -246,6 +246,10 @@ export function FeedPurchaseFormDialog({
             {items.map((item) => {
               const subtotal =
                 Number(item.quantity) * Number(item.unit_price) || 0;
+              const rowFeedTypes = feedTypes.filter(
+                (feed) =>
+                  feed.is_active || feed.id === item.feed_type_id,
+              );
               return (
                 <div
                   key={item.key}
@@ -268,7 +272,7 @@ export function FeedPurchaseFormDialog({
                       <option value="" disabled>
                         Pilih pakan
                       </option>
-                      {feedTypes.map((feed) => (
+                      {rowFeedTypes.map((feed) => (
                         <option key={feed.id} value={feed.id}>
                           {feed.name}
                         </option>

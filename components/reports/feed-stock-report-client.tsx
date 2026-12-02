@@ -132,7 +132,7 @@ export function FeedStockReportClient({
     },
     { header: "Unit Price", value: (transaction) => transaction.unit_price },
     {
-      header: "Reference",
+      header: "Sumber",
       value: (transaction) => getTransactionReference(transaction, purchases),
     },
     { header: "Catatan", value: (transaction) => transaction.notes ?? "" },
@@ -185,11 +185,11 @@ export function FeedStockReportClient({
           </div>
           <div className="sm:w-44">
             <Select
-              aria-label="Filter reference type"
+              aria-label="Filter sumber transaksi"
               value={refFilter}
               onChange={(event) => setRefFilter(event.target.value)}
             >
-              <option value="all">Semua Reference</option>
+              <option value="all">Semua Sumber</option>
               {(Object.keys(REFERENCE_TYPE_LABEL) as FeedReferenceType[]).map(
                 (type) => (
                   <option key={type} value={type}>
@@ -237,7 +237,7 @@ export function FeedStockReportClient({
                 <TH>Tipe Transaksi</TH>
                 <TH className="text-right">Quantity</TH>
                 <TH>Unit Price</TH>
-                <TH>Reference</TH>
+                <TH>Sumber</TH>
                 <TH>Catatan</TH>
               </tr>
             </THead>

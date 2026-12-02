@@ -152,8 +152,11 @@ export function getDashboardData(
   ).length;
 
   const stockMap = computeStockMap(input.feedTransactions);
-  const feedTypeCount = input.feedTypes.length;
-  const feedBelowMinimum = input.feedTypes.filter((feedType) => {
+  const activeFeedTypes = input.feedTypes.filter(
+    (feedType) => feedType.is_active,
+  );
+  const feedTypeCount = activeFeedTypes.length;
+  const feedBelowMinimum = activeFeedTypes.filter((feedType) => {
     const status = getStockStatus(
       stockMap.get(feedType.id) ?? 0,
       feedType.minimum_stock,

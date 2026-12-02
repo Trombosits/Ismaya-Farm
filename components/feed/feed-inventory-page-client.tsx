@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 
@@ -37,7 +38,6 @@ import {
   type FeedPurchase,
   type FeedReferenceType,
   type FeedType,
-  type InventoryTransactionType,
   type StockStatus,
 } from "@/lib/feed";
 import { formatCurrency, formatNumber } from "@/lib/format";
@@ -73,13 +73,13 @@ export function FeedInventoryPageClient({
 
   const [txQuery, setTxQuery] = useState("");
   const [txFeedFilter, setTxFeedFilter] = useState("all");
-  const [txTypeFilter, setTxTypeFilter] = useState("all");
   const [txRefFilter, setTxRefFilter] = useState("all");
   const [txDateFrom, setTxDateFrom] = useState("");
   const [txDateTo, setTxDateTo] = useState("");
   const [txPage, setTxPage] = useState(1);
 
-  const [transactOpen, setTransactOpen] = useState(false);
+  const [usageOpen, setUsageOpen] = useState(false);
+  const [receiptOpen, setReceiptOpen] = useState(false);
   const [editingTx, setEditingTx] =
     useState<FeedInventoryTransaction | null>(null);
   const [deletingTx, setDeletingTx] =
@@ -90,6 +90,11 @@ export function FeedInventoryPageClient({
   const stockMap = useMemo(
     () => computeStockMap(transactions),
     [transactions],
+  );
+
+  const stockByFeedType = useMemo<Record<string, number>>(
+    () => Object.fromEntries(stockMap),
+    [stockMap],
   );
 
   const stockRows = feedTypes.map((feed) => {
@@ -140,9 +145,6 @@ export function FeedInventoryPageClient({
         transaction.notes.toLowerCase().includes(normalizedTx);
       const matchesFeed =
         txFeedFilter === "all" || transaction.feed_type_id === txFeedFilter;
-      const matchesType =
-        txTypeFilter === "all" ||
-        transaction.transaction_type === txTypeFilter;
       const matchesRef =
         txRefFilter === "all" || transaction.reference_type === txRefFilter;
       const matchesFrom =
@@ -152,7 +154,6 @@ export function FeedInventoryPageClient({
       return (
         matchesQuery &&
         matchesFeed &&
-        matchesType &&
         matchesRef &&
         matchesFrom &&
         matchesTo
@@ -175,7 +176,6 @@ export function FeedInventoryPageClient({
   const txSearchEmpty =
     (normalizedTx.length > 0 ||
       txFeedFilter !== "all" ||
-      txTypeFilter !== "all" ||
       txRefFilter !== "all" ||
       txDateFrom !== "" ||
       txDateTo !== "") &&
@@ -220,7 +220,7 @@ export function FeedInventoryPageClient({
     { header: "Quantity", value: (transaction) => transaction.quantity },
     { header: "Unit Price", value: (transaction) => transaction.unit_price },
     {
-      header: "Reference",
+      header: "Sumber",
       value: (transaction) => getTransactionReference(transaction, purchases),
     },
     { header: "Catatan", value: (transaction) => transaction.notes ?? "" },
@@ -230,7 +230,7 @@ export function FeedInventoryPageClient({
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Stok Pakan"
-        description="Pemantauan stok pakan saat ini beserta riwayat transaksinya."
+        description="Pantau stok pakan, catat pemakaian harian, dan terima stok non-pembelian."
         actions={
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
             <ExportMenu
@@ -256,11 +256,19 @@ export function FeedInventoryPageClient({
               ]}
             />
             <Button
-              onClick={() => setTransactOpen(true)}
+              variant="secondary"
+              onClick={() => setReceiptOpen(true)}
               className="w-full sm:w-auto"
             >
               <Plus aria-hidden className="size-4" />
-              Catat Transaksi
+              Catat Penerimaan
+            </Button>
+            <Button
+              onClick={() => setUsageOpen(true)}
+              className="w-full sm:w-auto"
+            >
+              <Plus aria-hidden className="size-4" />
+              Catat Pemakaian
             </Button>
           </div>
         }
@@ -426,37 +434,16 @@ export function FeedInventoryPageClient({
                     ))}
                   </Select>
                 </div>
-                <div className="sm:w-36">
+                <div className="sm:w-48">
                   <Select
-                    aria-label="Filter tipe transaksi"
-                    value={txTypeFilter}
-                    onChange={(event) => {
-                      setTxTypeFilter(event.target.value);
-                      setTxPage(1);
-                    }}
-                  >
-                    <option value="all">Semua Tipe</option>
-                    {(
-                      Object.keys(
-                        TRANSACTION_TYPE_LABEL,
-                      ) as InventoryTransactionType[]
-                    ).map((type) => (
-                      <option key={type} value={type}>
-                        {TRANSACTION_TYPE_LABEL[type]}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-                <div className="sm:w-44">
-                  <Select
-                    aria-label="Filter reference type"
+                    aria-label="Filter sumber transaksi"
                     value={txRefFilter}
                     onChange={(event) => {
                       setTxRefFilter(event.target.value);
                       setTxPage(1);
                     }}
                   >
-                    <option value="all">Semua Reference</option>
+                    <option value="all">Semua Sumber</option>
                     {(Object.keys(REFERENCE_TYPE_LABEL) as FeedReferenceType[]).map(
                       (type) => (
                         <option key={type} value={type}>
@@ -554,20 +541,35 @@ export function FeedInventoryPageClient({
                         : "—"}
                     </TD>
                     <TD className="text-xs text-muted">
-                      {getTransactionReference(transaction, purchases)}
+                      {transaction.reference_type === "feed_purchase" ? (
+                        <Link
+                          href="/feed/purchases"
+                          className="text-brand-700 hover:underline"
+                        >
+                          {getTransactionReference(transaction, purchases)}
+                        </Link>
+                      ) : (
+                        getTransactionReference(transaction, purchases)
+                      )}
                     </TD>
                     <TD className="max-w-48 truncate text-xs text-muted">
                       {transaction.notes || "—"}
                     </TD>
                     <TD>
-                      <RowActions
-                        label="Aksi transaksi stok"
-                        onEdit={() => setEditingTx(transaction)}
-                        onDelete={() => {
-                          setDeleteError(null);
-                          setDeletingTx(transaction);
-                        }}
-                      />
+                      {transaction.reference_type === "feed_purchase" ? (
+                        <span className="block text-right text-xs text-subtle">
+                          —
+                        </span>
+                      ) : (
+                        <RowActions
+                          label="Aksi transaksi stok"
+                          onEdit={() => setEditingTx(transaction)}
+                          onDelete={() => {
+                            setDeleteError(null);
+                            setDeletingTx(transaction);
+                          }}
+                        />
+                      )}
                     </TD>
                   </TR>
                 ))}
@@ -577,13 +579,25 @@ export function FeedInventoryPageClient({
         </div>
       )}
 
-      {transactOpen ? (
+      {usageOpen ? (
         <InventoryTransactionFormDialog
           open
           mode="create"
+          intent="usage"
           feedTypes={feedTypes}
-          purchases={purchases}
-          onClose={() => setTransactOpen(false)}
+          stockByFeedType={stockByFeedType}
+          onClose={() => setUsageOpen(false)}
+        />
+      ) : null}
+
+      {receiptOpen ? (
+        <InventoryTransactionFormDialog
+          open
+          mode="create"
+          intent="receipt"
+          feedTypes={feedTypes}
+          stockByFeedType={stockByFeedType}
+          onClose={() => setReceiptOpen(false)}
         />
       ) : null}
 
@@ -591,9 +605,14 @@ export function FeedInventoryPageClient({
         <InventoryTransactionFormDialog
           open
           mode="edit"
+          intent={
+            editingTx.reference_type === "feed_production"
+              ? "receipt"
+              : "usage"
+          }
           transaction={editingTx}
           feedTypes={feedTypes}
-          purchases={purchases}
+          stockByFeedType={stockByFeedType}
           onClose={() => setEditingTx(null)}
         />
       ) : null}

@@ -42,7 +42,10 @@ export interface FeedPurchaseDetail {
 }
 
 export type InventoryTransactionType = "in" | "out";
-export type FeedReferenceType = "feed_purchase" | "feed_usage";
+export type FeedReferenceType =
+  | "feed_purchase"
+  | "feed_usage"
+  | "feed_production";
 
 export interface FeedInventoryTransaction {
   id: string;
@@ -103,6 +106,7 @@ export const TRANSACTION_TYPE_LABEL: Record<
 export const REFERENCE_TYPE_LABEL: Record<FeedReferenceType, string> = {
   feed_purchase: "Pembelian Pakan",
   feed_usage: "Pemakaian",
+  feed_production: "Produksi Sendiri",
 };
 
 /** Stok per jenis pakan: total transaksi masuk dikurangi transaksi keluar. */
@@ -143,6 +147,10 @@ export function getTransactionReference(
   transaction: FeedInventoryTransaction,
   purchases: FeedPurchase[],
 ): string {
+  if (transaction.reference_type === "feed_production") {
+    return "Produksi Sendiri";
+  }
+
   if (
     transaction.reference_type === "feed_purchase" &&
     transaction.reference_id
@@ -154,5 +162,10 @@ export function getTransactionReference(
       ? `Pembelian ${purchase.invoice_number}`
       : "Pembelian";
   }
+
+  if (transaction.reference_type === "feed_purchase") {
+    return "Pembelian";
+  }
+
   return "Pemakaian";
 }
