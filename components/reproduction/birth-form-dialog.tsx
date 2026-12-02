@@ -12,16 +12,31 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Textarea } from "@/components/ui/textarea";
-import type { BirthRecord } from "@/lib/reproduction";
+import { cn } from "@/lib/cn";
+import { formatDate } from "@/lib/livestock";
+import type {
+  BirthRecord,
+  ReproductionLivestockOption,
+} from "@/lib/reproduction";
 
-export interface BirthLivestockOption {
+export type BirthLivestockOption = ReproductionLivestockOption;
+
+export interface BirthReproductionOption {
   id: number;
-  tag_code: string;
-  sex: string;
-  breed_name: string;
+  female_tag: string;
+  female_breed: string;
+  male_tag: string | null;
+  male_breed: string | null;
+  species_name: string;
+  mating_date: string | null;
+  expected_birth_date: string | null;
+  label: string;
+  keywords: string;
 }
+
+type BirthSource = "matched" | "manual";
 
 interface BirthFormDialogProps {
   open: boolean;
@@ -29,6 +44,8 @@ interface BirthFormDialogProps {
   mode: "create" | "edit";
   record?: BirthRecord | null;
   livestockOptions: BirthLivestockOption[];
+  reproductionOptions: BirthReproductionOption[];
+  linkedReproductionIds: number[];
 }
 
 export function BirthFormDialog({
@@ -37,6 +54,8 @@ export function BirthFormDialog({
   mode,
   record,
   livestockOptions,
+  reproductionOptions,
+  linkedReproductionIds,
 }: BirthFormDialogProps) {
   const router = useRouter();
 
@@ -46,13 +65,52 @@ export function BirthFormDialog({
   const isEdit = mode === "edit";
   const formId = "birth-form";
 
-  const females = livestockOptions.filter(
-    (animal) => animal.sex.toLowerCase() === "female",
+  const [source, setSource] = useState<BirthSource>(
+    record?.reproduction_id ? "matched" : isEdit ? "manual" : "matched",
+  );
+  const [reproductionId, setReproductionId] = useState(
+    record?.reproduction_id ?? "",
+  );
+  const [motherId, setMotherId] = useState(record?.mother_id ?? "");
+  const [fatherId, setFatherId] = useState(record?.father_id ?? "");
+
+  const linked = new Set(linkedReproductionIds);
+  const availableReproductions = reproductionOptions.filter(
+    (option) =>
+      !linked.has(option.id) || String(option.id) === reproductionId,
   );
 
-  const males = livestockOptions.filter(
-    (animal) => animal.sex.toLowerCase() === "male",
+  const selectedReproduction =
+    availableReproductions.find(
+      (option) => String(option.id) === reproductionId,
+    ) ?? null;
+
+  const toLivestockOption = (animal: BirthLivestockOption) => ({
+    value: String(animal.id),
+    label: `${animal.tag_code} — ${animal.breed_name}`,
+    keywords: `${animal.tag_code} ${animal.breed_name} ${animal.species_name}`,
+  });
+
+  const reproductive = livestockOptions.filter(
+    (animal) => animal.reproduction_type === "GIVE_BIRTH",
   );
+
+  const femaleOptions = reproductive
+    .filter((animal) => animal.sex.toLowerCase() === "female")
+    .map(toLivestockOption);
+
+  const maleOptions = reproductive
+    .filter((animal) => animal.sex.toLowerCase() === "male")
+    .map(toLivestockOption);
+
+  function handleSourceChange(next: BirthSource) {
+    if (isEdit) return;
+    setSource(next);
+    setErrorMessage("");
+    setReproductionId("");
+    setMotherId("");
+    setFatherId("");
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -98,6 +156,7 @@ export function BirthFormDialog({
           ? "Perbarui data kelahiran ternak."
           : "Catat kelahiran beserta jumlah anak yang lahir."
       }
+      className="max-w-xl"
       footer={
         <>
           <Button
@@ -115,41 +174,150 @@ export function BirthFormDialog({
         </>
       }
     >
-      <form id={formId} onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <Field label="Induk Betina" htmlFor="bt-mother" required>
-          <Select
-            id="bt-mother"
-            name="mother_id"
-            defaultValue={record?.mother_id ?? ""}
-            required
-          >
-            <option value="" disabled>
-              Pilih induk betina
-            </option>
+      <form
+        id={formId}
+        onSubmit={handleSubmit}
+        className="scrollbar-thin flex max-h-[70vh] flex-col gap-4 overflow-y-auto"
+      >
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-[11px] font-semibold tracking-wider text-subtle uppercase">
+            Sumber Data
+          </legend>
 
-            {females.map((animal) => (
-              <option key={animal.id} value={animal.id}>
-                {animal.tag_code} — {animal.breed_name}
-              </option>
-            ))}
-          </Select>
-        </Field>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <label
+              className={cn(
+                "flex cursor-pointer items-start gap-2 rounded-md border px-3 py-2 transition-colors",
+                source === "matched"
+                  ? "border-brand-600 bg-panel"
+                  : "border-border-strong bg-surface",
+                isEdit ? "cursor-default opacity-80" : "",
+              )}
+            >
+              <input
+                type="radio"
+                name="birth_source"
+                value="matched"
+                checked={source === "matched"}
+                onChange={() => handleSourceChange("matched")}
+                disabled={isEdit || saving}
+                className="mt-0.5 accent-[#3C6046]"
+              />
+              <span className="text-sm text-ink">Dari Data Perkawinan</span>
+            </label>
 
-        <Field label="Induk Jantan" htmlFor="bt-father">
-          <Select
-            id="bt-father"
-            name="father_id"
-            defaultValue={record?.father_id ?? ""}
-          >
-            <option value="">Tidak tercatat</option>
+            <label
+              className={cn(
+                "flex cursor-pointer items-start gap-2 rounded-md border px-3 py-2 transition-colors",
+                source === "manual"
+                  ? "border-brand-600 bg-panel"
+                  : "border-border-strong bg-surface",
+                isEdit ? "cursor-default opacity-80" : "",
+              )}
+            >
+              <input
+                type="radio"
+                name="birth_source"
+                value="manual"
+                checked={source === "manual"}
+                onChange={() => handleSourceChange("manual")}
+                disabled={isEdit || saving}
+                className="mt-0.5 accent-[#3C6046]"
+              />
+              <span className="text-sm text-ink">Tanpa Data Perkawinan</span>
+            </label>
+          </div>
 
-            {males.map((animal) => (
-              <option key={animal.id} value={animal.id}>
-                {animal.tag_code} — {animal.breed_name}
-              </option>
-            ))}
-          </Select>
-        </Field>
+          {isEdit ? (
+            <p className="text-xs text-muted">
+              Sumber data kelahiran tidak dapat diubah saat edit.
+            </p>
+          ) : null}
+        </fieldset>
+
+        {source === "matched" ? (
+          <>
+            <Field label="Data Perkawinan" htmlFor="bt-reproduction" required>
+              <SearchableSelect
+                id="bt-reproduction"
+                name="reproduction_id"
+                value={reproductionId}
+                onValueChange={setReproductionId}
+                options={availableReproductions.map((option) => ({
+                  value: String(option.id),
+                  label: option.label,
+                  keywords: option.keywords,
+                }))}
+                placeholder="Pilih data perkawinan"
+                searchPlaceholder="Cari tag atau jenis ternak…"
+                aria-label="Data perkawinan"
+                disabled={saving || isEdit}
+              />
+            </Field>
+
+            {selectedReproduction ? (
+              <div className="grid gap-2 rounded-md border border-border bg-panel px-3 py-2 text-xs text-ink sm:grid-cols-2">
+                <p>
+                  <span className="text-muted">Induk Betina:</span>{" "}
+                  {selectedReproduction.female_tag} —{" "}
+                  {selectedReproduction.female_breed}
+                </p>
+                <p>
+                  <span className="text-muted">Induk Jantan:</span>{" "}
+                  {selectedReproduction.male_tag
+                    ? `${selectedReproduction.male_tag} — ${selectedReproduction.male_breed}`
+                    : "Tidak tercatat"}
+                </p>
+                <p>
+                  <span className="text-muted">Tanggal Kawin:</span>{" "}
+                  {formatDate(selectedReproduction.mating_date)}
+                </p>
+                <p>
+                  <span className="text-muted">Perkiraan Lahir:</span>{" "}
+                  {formatDate(selectedReproduction.expected_birth_date)}
+                </p>
+              </div>
+            ) : null}
+
+            {availableReproductions.length === 0 ? (
+              <p className="text-xs text-amber-700">
+                Belum ada data perkawinan yang tersedia. Gunakan mode tanpa
+                data perkawinan.
+              </p>
+            ) : null}
+          </>
+        ) : (
+          <>
+            <Field label="Induk Betina" htmlFor="bt-mother" required>
+              <SearchableSelect
+                id="bt-mother"
+                name="mother_id"
+                value={motherId}
+                onValueChange={setMotherId}
+                options={femaleOptions}
+                placeholder="Pilih induk betina"
+                searchPlaceholder="Cari nama atau tag code…"
+                aria-label="Induk betina"
+                disabled={saving}
+              />
+            </Field>
+
+            <Field label="Induk Jantan" htmlFor="bt-father">
+              <SearchableSelect
+                id="bt-father"
+                name="father_id"
+                value={fatherId}
+                onValueChange={setFatherId}
+                options={maleOptions}
+                placeholder="Tidak tercatat"
+                emptyOptionLabel="Tidak tercatat"
+                searchPlaceholder="Cari nama atau tag code…"
+                aria-label="Induk jantan"
+                disabled={saving}
+              />
+            </Field>
+          </>
+        )}
 
         <Field label="Tanggal Lahir" htmlFor="bt-date" required>
           <Input
@@ -170,7 +338,7 @@ export function BirthFormDialog({
             step={1}
             defaultValue={record?.number_of_offspring ?? 1}
             required
-            disabled={isEdit}
+            readOnly={isEdit}
           />
           {isEdit ? (
             <p className="text-xs text-muted">

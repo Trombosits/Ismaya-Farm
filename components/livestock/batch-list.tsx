@@ -4,10 +4,6 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 
-import {
-  TableStatePreview,
-  type TableViewState,
-} from "@/components/livestock/table-state-preview";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataSectionHeading } from "@/components/ui/data-section-heading";
@@ -55,7 +51,6 @@ export function BatchList({
   const [breedFilter, setBreedFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(1);
-  const [viewState, setViewState] = useState<TableViewState>("data");
 
   const normalized = query.trim().toLowerCase();
 
@@ -197,14 +192,10 @@ export function BatchList({
             </div>
           </div>
         </TableToolbarGroup>
-        <TableToolbarGroup>
-          <TableStatePreview value={viewState} onChange={setViewState} />
-        </TableToolbarGroup>
       </TableToolbar>
 
       <TableStatePanel
-        state={viewState}
-        onRetry={() => setViewState("data")}
+        state={batches.length === 0 ? "empty" : "data"}
         columns={7}
         searchEmpty={searchEmpty}
         emptyTitle="Belum ada batch ternak"

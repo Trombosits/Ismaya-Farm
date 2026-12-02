@@ -5,10 +5,6 @@ import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 
 import { InventoryTransactionFormDialog } from "@/components/feed/inventory-transaction-form-dialog";
-import {
-  TableStatePreview,
-  type TableViewState,
-} from "@/components/livestock/table-state-preview";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ExportMenu } from "@/components/ui/export-menu";
@@ -74,7 +70,6 @@ export function FeedInventoryPageClient({
   const [feedFilter, setFeedFilter] = useState("all");
   const [stockStatusFilter, setStockStatusFilter] = useState("all");
   const [stockPage, setStockPage] = useState(1);
-  const [stockViewState, setStockViewState] = useState<TableViewState>("data");
 
   const [txQuery, setTxQuery] = useState("");
   const [txFeedFilter, setTxFeedFilter] = useState("all");
@@ -83,7 +78,6 @@ export function FeedInventoryPageClient({
   const [txDateFrom, setTxDateFrom] = useState("");
   const [txDateTo, setTxDateTo] = useState("");
   const [txPage, setTxPage] = useState(1);
-  const [txViewState, setTxViewState] = useState<TableViewState>("data");
 
   const [transactOpen, setTransactOpen] = useState(false);
   const [editingTx, setEditingTx] =
@@ -133,10 +127,6 @@ export function FeedInventoryPageClient({
       feedFilter !== "all" ||
       stockStatusFilter !== "all") &&
     stockFiltered.length === 0;
-  const stockPanelState =
-    stockViewState === "data" && stockRows.length === 0
-      ? "empty"
-      : stockViewState;
 
   const normalizedTx = txQuery.trim().toLowerCase();
   const txFiltered = transactions
@@ -354,17 +344,10 @@ export function FeedInventoryPageClient({
                 </div>
               </div>
             </TableToolbarGroup>
-            <TableToolbarGroup>
-              <TableStatePreview
-                value={stockViewState}
-                onChange={setStockViewState}
-              />
-            </TableToolbarGroup>
           </TableToolbar>
 
           <TableStatePanel
-            state={stockPanelState}
-            onRetry={() => setStockViewState("data")}
+            state={feedTypes.length === 0 ? "empty" : "data"}
             columns={5}
             searchEmpty={stockSearchEmpty}
             emptyTitle="Belum ada data stok"
@@ -510,17 +493,10 @@ export function FeedInventoryPageClient({
                 </div>
               </div>
             </TableToolbarGroup>
-            <TableToolbarGroup>
-              <TableStatePreview
-                value={txViewState}
-                onChange={setTxViewState}
-              />
-            </TableToolbarGroup>
           </TableToolbar>
 
           <TableStatePanel
-            state={txViewState}
-            onRetry={() => setTxViewState("data")}
+            state={transactions.length === 0 ? "empty" : "data"}
             columns={8}
             searchEmpty={txSearchEmpty}
             emptyTitle="Belum ada transaksi stok"

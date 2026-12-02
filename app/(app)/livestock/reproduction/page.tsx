@@ -17,15 +17,22 @@ export default async function ReproductionPage() {
     { data: reproductionData, error: reproductionError },
     { data: livestockData, error: livestockError },
     { data: breedData, error: breedError },
+    { data: speciesData, error: speciesError },
   ] = await Promise.all([
     supabase
       .from("livestock_reproduction_records")
       .select("*")
       .order("mating_date", { ascending: false }),
 
-    supabase.from("livestock").select("id, tag_code, sex, breed_id"),
+    supabase
+      .from("livestock")
+      .select("id, tag_code, sex, species_id, breed_id"),
 
     supabase.from("livestock_breeds").select("id, name"),
+
+    supabase
+      .from("livestock_species")
+      .select("id, name, code, reproduction_types"),
   ]);
 
   if (reproductionError) {
@@ -42,20 +49,37 @@ export default async function ReproductionPage() {
     throw new Error(`Gagal memuat data ras: ${breedError.message}`);
   }
 
+  if (speciesError) {
+    throw new Error(`Gagal memuat data jenis ternak: ${speciesError.message}`);
+  }
+
   const breedNameById = new Map(
     (breedData ?? []).map((breed) => [breed.id, breed.name]),
   );
 
+  const speciesById = new Map(
+    (speciesData ?? []).map((species) => [species.id, species]),
+  );
+
   const livestockOptions: ReproductionLivestockOption[] = (
     livestockData ?? []
-  ).map((animal) => ({
-    id: animal.id,
-    tag_code: animal.tag_code,
-    sex: animal.sex,
-    breed_name: animal.breed_id
-      ? (breedNameById.get(animal.breed_id) ?? "Ras tidak diketahui")
-      : "Ras tidak diketahui",
-  }));
+  )
+    .map((animal) => {
+      const species = speciesById.get(animal.species_id);
+
+      return {
+        id: animal.id,
+        tag_code: animal.tag_code,
+        sex: animal.sex,
+        breed_name: animal.breed_id
+          ? (breedNameById.get(animal.breed_id) ?? "Ras tidak diketahui")
+          : "Ras tidak diketahui",
+        species_id: animal.species_id,
+        species_name: species?.name ?? "Jenis ternak tidak diketahui",
+        reproduction_type: species?.reproduction_types ?? null,
+      };
+    })
+    .filter((animal) => animal.reproduction_type === "GIVE_BIRTH");
 
   const livestockById = new Map(
     livestockOptions.map((animal) => [animal.id, animal]),

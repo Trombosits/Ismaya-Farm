@@ -5,10 +5,6 @@ import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 
 import { FeedTypeFormDialog } from "@/components/feed/feed-type-form-dialog";
-import {
-  TableStatePreview,
-  type TableViewState,
-} from "@/components/livestock/table-state-preview";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ExportButton } from "@/components/ui/export-button";
@@ -38,7 +34,6 @@ export function FeedTypesPageClient({ feedTypes }: { feedTypes: FeedType[] }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
-  const [viewState, setViewState] = useState<TableViewState>("data");
   const [addOpen, setAddOpen] = useState(false);
   const [editing, setEditing] = useState<FeedType | null>(null);
   const [deleting, setDeleting] = useState<FeedType | null>(null);
@@ -57,8 +52,6 @@ export function FeedTypesPageClient({ feedTypes }: { feedTypes: FeedType[] }) {
   const safePage = Math.min(page, pageCount);
   const rows = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
   const searchEmpty = normalized.length > 0 && filtered.length === 0;
-  const panelState =
-    viewState === "data" && feedTypes.length === 0 ? "empty" : viewState;
 
   function handleDelete() {
     if (!deleting) return;
@@ -141,14 +134,10 @@ export function FeedTypesPageClient({ feedTypes }: { feedTypes: FeedType[] }) {
             className="w-full sm:max-w-xs"
           />
         </TableToolbarGroup>
-        <TableToolbarGroup>
-          <TableStatePreview value={viewState} onChange={setViewState} />
-        </TableToolbarGroup>
       </TableToolbar>
 
       <TableStatePanel
-        state={panelState}
-        onRetry={() => setViewState("data")}
+        state={feedTypes.length === 0 ? "empty" : "data"}
         columns={5}
         searchEmpty={searchEmpty}
         emptyTitle="Belum ada jenis pakan"

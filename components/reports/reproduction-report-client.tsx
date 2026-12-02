@@ -11,10 +11,6 @@ import {
   ReportStatePanel,
 } from "@/components/reports/report-ui";
 import { downloadCsv, type CsvColumn } from "@/lib/export/csv";
-import {
-  TableStatePreview,
-  type TableViewState,
-} from "@/components/livestock/table-state-preview";
 import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/select";
 import { SummaryCard, SummaryCards } from "@/components/ui/summary-card";
@@ -58,7 +54,6 @@ export function ReproductionReportClient({
   const [period, setPeriod] = useState<ReportPeriod>(DEFAULT_PERIOD);
   const [speciesFilter, setSpeciesFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [viewState, setViewState] = useState<TableViewState>("data");
 
   const animalById = new Map(livestock.map((entry) => [String(entry.id), entry]));
 
@@ -172,7 +167,6 @@ export function ReproductionReportClient({
             </Select>
           </div>
         </div>
-        <TableStatePreview value={viewState} onChange={setViewState} />
       </ReportFilters>
 
       <SummaryCards>
@@ -190,8 +184,6 @@ export function ReproductionReportClient({
       </SummaryCards>
 
       <ReportStatePanel
-        state={viewState}
-        onRetry={() => setViewState("data")}
         isEmpty={records.length === 0}
         emptyTitle="Belum ada data perkawinan"
         emptyDescription="Belum ada data perkawinan pada filter/periode yang dipilih."

@@ -21,10 +21,6 @@ import { formatNumber } from "@/lib/format";
 import { formatDate } from "@/lib/livestock";
 
 import { HatcheryBatchFormDialog } from "@/components/hatchery/hatchery-batch-form-dialog";
-import {
-  TableStatePreview,
-  type TableViewState,
-} from "@/components/livestock/table-state-preview";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ExportButton } from "@/components/ui/export-button";
@@ -47,6 +43,7 @@ export default function HatcheryBatchesPage() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [batches, setBatches] = useState<HatcheryBatch[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [speciesOptions, setSpeciesOptions] = useState<
     { id: number; name: string }[]
@@ -54,7 +51,7 @@ export default function HatcheryBatchesPage() {
   useEffect(() => {
     async function fetchData() {
       setLoading(true);
-      setError(null);
+      setLoadError(null);
 
       const [batchResult, speciesResult] = await Promise.all([
         getHatcheryBatches(),
@@ -64,13 +61,13 @@ export default function HatcheryBatchesPage() {
       if (batchResult.success) {
         setBatches(batchResult.data);
       } else {
-        setError(batchResult.message);
+        setLoadError(batchResult.message);
       }
 
       if (speciesResult.success) {
         setSpeciesOptions(speciesResult.data);
       } else {
-        setError(speciesResult.message);
+        setLoadError(speciesResult.message);
       }
 
       setLoading(false);
@@ -98,7 +95,6 @@ export default function HatcheryBatchesPage() {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(1);
-  const [viewState, setViewState] = useState<TableViewState>("data");
   const [addOpen, setAddOpen] = useState(false);
   const [editing, setEditing] = useState<HatcheryBatch | null>(null);
   const [deleting, setDeleting] = useState<HatcheryBatch | null>(null);
@@ -203,22 +199,23 @@ export default function HatcheryBatchesPage() {
             </Select>
           </div>
         </TableToolbarGroup>
-        <TableToolbarGroup>
-          <TableStatePreview value={viewState} onChange={setViewState} />
-        </TableToolbarGroup>
       </TableToolbar>
 
-      {loading ? (
-        <p className="text-sm text-muted">Memuat data batch...</p>
-      ) : null}
-
       {error ? (
-        <p className="text-sm text-red-600">Gagal memuat data: {error}</p>
+        <p className="text-sm text-red-600">{error}</p>
       ) : null}
 
       <TableStatePanel
-        state={viewState}
-        onRetry={() => setViewState("data")}
+        state={
+          loading
+            ? "loading"
+            : loadError
+              ? "error"
+              : batches.length === 0
+                ? "empty"
+                : "data"
+        }
+        onRetry={() => setRefreshKey((current) => current + 1)}
         columns={6}
         searchEmpty={searchEmpty}
         emptyTitle="Belum ada batch penetasan"

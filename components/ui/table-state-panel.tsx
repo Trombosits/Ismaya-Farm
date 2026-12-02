@@ -8,7 +8,7 @@ import { TableSkeleton } from "./table-skeleton";
 
 interface TableStatePanelProps {
   state: TableViewState;
-  onRetry: () => void;
+  onRetry?: () => void;
   columns: number;
   rows?: number;
   searchEmpty: boolean;
@@ -21,7 +21,7 @@ interface TableStatePanelProps {
 
 export function TableStatePanel({
   state,
-  onRetry,
+  onRetry = () => {},
   columns,
   rows = 8,
   searchEmpty,

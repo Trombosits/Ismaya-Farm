@@ -5,10 +5,6 @@ import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 
 import {
-  TableStatePreview,
-  type TableViewState,
-} from "@/components/livestock/table-state-preview";
-import {
   ReproductionFormDialog,
   type ReproductionLivestockOption,
 } from "@/components/reproduction/reproduction-form-dialog";
@@ -59,7 +55,6 @@ export default function ReproductionClient({
   const [statusFilter, setStatusFilter] = useState("all");
   const [livestockFilter, setLivestockFilter] = useState("all");
   const [page, setPage] = useState(1);
-  const [viewState, setViewState] = useState<TableViewState>("data");
   const [addOpen, setAddOpen] = useState(false);
   const [editing, setEditing] = useState<LivestockReproductionRecord | null>(
     null,
@@ -254,14 +249,10 @@ export default function ReproductionClient({
           </div>
         </TableToolbarGroup>
 
-        <TableToolbarGroup>
-          <TableStatePreview value={viewState} onChange={setViewState} />
-        </TableToolbarGroup>
       </TableToolbar>
 
       <TableStatePanel
-        state={viewState}
-        onRetry={() => setViewState("data")}
+        state={records.length === 0 ? "empty" : "data"}
         columns={7}
         searchEmpty={searchEmpty}
         emptyTitle="Belum ada data perkawinan"

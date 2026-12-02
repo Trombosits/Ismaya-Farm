@@ -4,10 +4,6 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 
-import {
-  TableStatePreview,
-  type TableViewState,
-} from "@/components/livestock/table-state-preview";
 import { ProductCategoryFormDialog } from "@/components/products/product-category-form-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -41,7 +37,6 @@ export function ProductCategoriesPageClient({
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
-  const [viewState, setViewState] = useState<TableViewState>("data");
   const [addOpen, setAddOpen] = useState(false);
   const [editing, setEditing] = useState<ProductCategory | null>(null);
   const [deleting, setDeleting] = useState<ProductCategory | null>(null);
@@ -59,8 +54,6 @@ export function ProductCategoriesPageClient({
   const safePage = Math.min(page, pageCount);
   const rows = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
   const searchEmpty = normalized.length > 0 && filtered.length === 0;
-  const panelState =
-    viewState === "data" && categories.length === 0 ? "empty" : viewState;
 
   function handleDelete() {
     if (!deleting) return;
@@ -141,14 +134,10 @@ export function ProductCategoriesPageClient({
             className="w-full sm:max-w-xs"
           />
         </TableToolbarGroup>
-        <TableToolbarGroup>
-          <TableStatePreview value={viewState} onChange={setViewState} />
-        </TableToolbarGroup>
       </TableToolbar>
 
       <TableStatePanel
-        state={panelState}
-        onRetry={() => setViewState("data")}
+        state={categories.length === 0 ? "empty" : "data"}
         columns={3}
         searchEmpty={searchEmpty}
         emptyTitle="Belum ada kategori produk"

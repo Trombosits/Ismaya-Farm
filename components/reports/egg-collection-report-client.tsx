@@ -11,10 +11,6 @@ import {
   ReportStatePanel,
 } from "@/components/reports/report-ui";
 import { downloadCsv, type CsvColumn } from "@/lib/export/csv";
-import {
-  TableStatePreview,
-  type TableViewState,
-} from "@/components/livestock/table-state-preview";
 import { Select } from "@/components/ui/select";
 import { SummaryCard, SummaryCards } from "@/components/ui/summary-card";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
@@ -45,7 +41,6 @@ export function EggCollectionReportClient({
 }: Props) {
   const [period, setPeriod] = useState<ReportPeriod>(DEFAULT_PERIOD);
   const [speciesFilter, setSpeciesFilter] = useState("all");
-  const [viewState, setViewState] = useState<TableViewState>("data");
 
   const speciesById = new Map(species.map((entry) => [String(entry.id), entry]));
   const speciesName = (id: string | number) =>
@@ -119,7 +114,6 @@ export function EggCollectionReportClient({
             ))}
           </Select>
         </div>
-        <TableStatePreview value={viewState} onChange={setViewState} />
       </ReportFilters>
 
       <SummaryCards>
@@ -139,8 +133,6 @@ export function EggCollectionReportClient({
       </SummaryCards>
 
       <ReportStatePanel
-        state={viewState}
-        onRetry={() => setViewState("data")}
         isEmpty={records.length === 0}
         emptyTitle="Belum ada data pengumpulan"
         emptyDescription="Belum ada pengumpulan telur pada filter/periode yang dipilih."

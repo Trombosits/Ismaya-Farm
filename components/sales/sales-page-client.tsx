@@ -4,10 +4,6 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 
-import {
-  TableStatePreview,
-  type TableViewState,
-} from "@/components/livestock/table-state-preview";
 import { SaleFormDialog } from "@/components/sales/sale-form-dialog";
 import { Button } from "@/components/ui/button";
 import { ExportMenu } from "@/components/ui/export-menu";
@@ -48,7 +44,6 @@ export function SalesPageClient({
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [page, setPage] = useState(1);
-  const [viewState, setViewState] = useState<TableViewState>("data");
   const [addOpen, setAddOpen] = useState(false);
   const [editing, setEditing] = useState<Sale | null>(null);
   const [deleting, setDeleting] = useState<Sale | null>(null);
@@ -80,8 +75,6 @@ export function SalesPageClient({
       max === null || sale.sale_date > max ? sale.sale_date : max,
     null,
   );
-  const panelState =
-    viewState === "data" && sales.length === 0 ? "empty" : viewState;
 
   const editingItems =
     editing === null
@@ -250,14 +243,10 @@ export function SalesPageClient({
             />
           </div>
         </TableToolbarGroup>
-        <TableToolbarGroup>
-          <TableStatePreview value={viewState} onChange={setViewState} />
-        </TableToolbarGroup>
       </TableToolbar>
 
       <TableStatePanel
-        state={panelState}
-        onRetry={() => setViewState("data")}
+        state={sales.length === 0 ? "empty" : "data"}
         columns={5}
         searchEmpty={searchEmpty}
         emptyTitle="Belum ada data penjualan"

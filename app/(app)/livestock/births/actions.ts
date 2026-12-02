@@ -8,15 +8,25 @@ type ActionResult = {
   message: string;
 };
 
-function getFormString(formData: FormData, name: string): string {
-  return String(formData.get(name) ?? "").trim();
+type SupabaseClientType = Awaited<ReturnType<typeof createClient>>;
+
+interface BirthInput {
+  reproductionId: number | null;
+  motherId: number | null;
+  fatherId: number | null;
+  birthDate: string;
+  offspringCount: number;
+  notes: string | null;
 }
 
-function getOptionalNumber(value: string): number | null {
-  if (!value) return null;
+interface ResolvedParents {
+  motherId: number;
+  fatherId: number | null;
+  reproductionId: number | null;
+}
 
-  const number = Number(value);
-  return Number.isInteger(number) && number > 0 ? number : null;
+function getFormString(formData: FormData, name: string): string {
+  return String(formData.get(name) ?? "").trim();
 }
 
 function formatTagCode(prefix: string, number: number) {
@@ -48,16 +58,26 @@ function nextTagNumber(prefix: string, existingTags: string[]) {
   return number;
 }
 
-function parseBirthForm(formData: FormData) {
-  const motherId = Number(getFormString(formData, "mother_id"));
+function parseBirthForm(formData: FormData): BirthInput {
+  const reproductionValue = getFormString(formData, "reproduction_id");
+  const reproductionId = reproductionValue ? Number(reproductionValue) : null;
+  const motherValue = getFormString(formData, "mother_id");
+  const motherId = motherValue ? Number(motherValue) : null;
   const fatherValue = getFormString(formData, "father_id");
   const fatherId = fatherValue ? Number(fatherValue) : null;
   const birthDate = getFormString(formData, "birth_date");
   const offspringCount = Number(getFormString(formData, "number_of_offspring"));
   const notes = getFormString(formData, "notes");
 
-  if (!Number.isInteger(motherId) || motherId <= 0) {
-    throw new Error("Induk wajib dipilih.");
+  if (
+    reproductionId !== null &&
+    (!Number.isInteger(reproductionId) || reproductionId <= 0)
+  ) {
+    throw new Error("Data perkawinan tidak valid.");
+  }
+
+  if (motherId !== null && (!Number.isInteger(motherId) || motherId <= 0)) {
+    throw new Error("Data induk tidak valid.");
   }
 
   if (fatherId !== null && (!Number.isInteger(fatherId) || fatherId <= 0)) {
@@ -73,12 +93,148 @@ function parseBirthForm(formData: FormData) {
   }
 
   return {
+    reproductionId,
     motherId,
     fatherId,
     birthDate,
     offspringCount,
     notes: notes || null,
   };
+}
+
+/**
+ * Memastikan induk betina/jantan valid dan berasal dari species GIVE_BIRTH.
+ */
+async function validateParents(
+  supabase: SupabaseClientType,
+  motherId: number,
+  fatherId: number | null,
+) {
+  const { data: mother, error: motherError } = await supabase
+    .from("livestock")
+    .select("id, sex, species_id, breed_id")
+    .eq("id", motherId)
+    .single();
+
+  if (motherError || !mother) {
+    throw new Error("Data induk tidak ditemukan.");
+  }
+
+  if (mother.sex.toLowerCase() !== "female") {
+    throw new Error("Ternak yang dipilih sebagai induk harus betina.");
+  }
+
+  const { data: species, error: speciesError } = await supabase
+    .from("livestock_species")
+    .select("code, reproduction_types")
+    .eq("id", mother.species_id)
+    .single();
+
+  if (
+    speciesError ||
+    !species?.code ||
+    species.reproduction_types !== "GIVE_BIRTH"
+  ) {
+    throw new Error(
+      "Kelahiran hanya untuk jenis ternak dengan cara reproduksi melahirkan.",
+    );
+  }
+
+  if (fatherId !== null) {
+    if (fatherId === motherId) {
+      throw new Error("Induk betina dan jantan tidak boleh sama.");
+    }
+
+    const { data: father, error: fatherError } = await supabase
+      .from("livestock")
+      .select("id, sex, species_id")
+      .eq("id", fatherId)
+      .single();
+
+    if (fatherError || !father) {
+      throw new Error("Data pejantan tidak ditemukan.");
+    }
+
+    if (father.sex.toLowerCase() !== "male") {
+      throw new Error("Ternak yang dipilih sebagai pejantan harus jantan.");
+    }
+
+    if (father.species_id !== mother.species_id) {
+      throw new Error("Spesies pejantan harus sama dengan spesies induk.");
+    }
+  }
+
+  return { mother, speciesCode: species.code };
+}
+
+/**
+ * Menentukan induk berdasarkan sumber data kelahiran.
+ */
+async function resolveParents(
+  supabase: SupabaseClientType,
+  input: BirthInput,
+): Promise<ResolvedParents> {
+  if (input.reproductionId !== null) {
+    const { data: reproduction, error: reproductionError } = await supabase
+      .from("livestock_reproduction_records")
+      .select("id, female_livestock_id, male_livestock_id")
+      .eq("id", input.reproductionId)
+      .single();
+
+    if (reproductionError || !reproduction) {
+      throw new Error("Data perkawinan tidak ditemukan.");
+    }
+
+    const { data: existingBirth, error: existingBirthError } = await supabase
+      .from("birth_records")
+      .select("id")
+      .eq("reproduction_id", input.reproductionId)
+      .maybeSingle();
+
+    if (existingBirthError) {
+      throw new Error(existingBirthError.message);
+    }
+
+    if (existingBirth) {
+      throw new Error(
+        "Data perkawinan ini sudah memiliki catatan kelahiran.",
+      );
+    }
+
+    return {
+      motherId: reproduction.female_livestock_id,
+      fatherId: reproduction.male_livestock_id,
+      reproductionId: input.reproductionId,
+    };
+  }
+
+  if (input.motherId === null) {
+    throw new Error("Induk wajib dipilih.");
+  }
+
+  return {
+    motherId: input.motherId,
+    fatherId: input.fatherId,
+    reproductionId: null,
+  };
+}
+
+async function syncReproductionBirth(
+  supabase: SupabaseClientType,
+  reproductionId: number,
+  birthDate: string,
+) {
+  const { error } = await supabase
+    .from("livestock_reproduction_records")
+    .update({
+      actual_birth_date: birthDate,
+      status: "born",
+    })
+    .eq("id", reproductionId);
+
+  if (error) {
+    throw new Error(error.message);
+  }
 }
 
 /**
@@ -94,62 +250,22 @@ export async function createBirthRecord(
 
   try {
     const input = parseBirthForm(formData);
+    const parents = await resolveParents(supabase, input);
+    const { mother, speciesCode } = await validateParents(
+      supabase,
+      parents.motherId,
+      parents.fatherId,
+    );
 
-    // 1. Ambil data induk.
-    const { data: mother, error: motherError } = await supabase
-      .from("livestock")
-      .select("id, sex, species_id, breed_id")
-      .eq("id", input.motherId)
-      .single();
+    const prefix = speciesCode.trim().toUpperCase();
 
-    if (motherError || !mother) {
-      throw new Error("Data induk tidak ditemukan.");
-    }
-
-    if (mother.sex.toLowerCase() !== "female") {
-      throw new Error("Ternak yang dipilih sebagai induk harus betina.");
-    }
-
-    // 2. Validasi pejantan jika diisi.
-    if (input.fatherId !== null) {
-      const { data: father, error: fatherError } = await supabase
-        .from("livestock")
-        .select("id, sex, species_id")
-        .eq("id", input.fatherId)
-        .single();
-
-      if (fatherError || !father) {
-        throw new Error("Data pejantan tidak ditemukan.");
-      }
-
-      if (father.sex.toLowerCase() !== "male") {
-        throw new Error("Ternak yang dipilih sebagai pejantan harus jantan.");
-      }
-
-      if (father.species_id !== mother.species_id) {
-        throw new Error("Spesies pejantan harus sama dengan spesies induk.");
-      }
-    }
-
-    // 3. Ambil kode spesies untuk membuat tag_code.
-    const { data: species, error: speciesError } = await supabase
-      .from("livestock_species")
-      .select("id, code")
-      .eq("id", mother.species_id)
-      .single();
-
-    if (speciesError || !species?.code) {
-      throw new Error("Kode spesies induk tidak ditemukan.");
-    }
-
-    const prefix = species.code.trim().toUpperCase();
-
-    // 4. Buat catatan kelahiran.
+    // 1. Buat catatan kelahiran.
     const { data: birthRecord, error: birthError } = await supabase
       .from("birth_records")
       .insert({
-        mother_id: input.motherId,
-        father_id: input.fatherId,
+        mother_id: parents.motherId,
+        father_id: parents.fatherId,
+        reproduction_id: parents.reproductionId,
         birth_date: input.birthDate,
         number_of_offspring: input.offspringCount,
         notes: input.notes,
@@ -165,7 +281,7 @@ export async function createBirthRecord(
 
     birthRecordId = birthRecord.id;
 
-    // 5. Ambil kode ternak yang sudah digunakan.
+    // 2. Ambil kode ternak yang sudah digunakan.
     const { data: existingLivestock, error: tagsError } = await supabase
       .from("livestock")
       .select("tag_code");
@@ -176,7 +292,7 @@ export async function createBirthRecord(
 
     const existingTags = (existingLivestock ?? []).map((item) => item.tag_code);
 
-    // 6. Buat satu data livestock untuk setiap anak.
+    // 3. Buat satu data livestock untuk setiap anak.
     const livestockToInsert = Array.from(
       { length: input.offspringCount },
       () => {
@@ -191,8 +307,8 @@ export async function createBirthRecord(
           breed_id: mother.breed_id,
           sex: "unknown",
           birth_date: input.birthDate,
-          mother_id: input.motherId,
-          father_id: input.fatherId,
+          mother_id: parents.motherId,
+          father_id: parents.fatherId,
           status: "born",
         };
       },
@@ -211,7 +327,7 @@ export async function createBirthRecord(
 
     createdLivestockIds = children.map((child) => child.id);
 
-    // 7. Hubungkan setiap anak dengan catatan kelahiran.
+    // 4. Hubungkan setiap anak dengan catatan kelahiran.
     const offspringRelations = createdLivestockIds.map((livestockId) => ({
       birth_record_id: birthRecordId!,
       livestock_id: livestockId,
@@ -223,6 +339,15 @@ export async function createBirthRecord(
 
     if (offspringError) {
       throw new Error(offspringError.message);
+    }
+
+    // 5. Sinkronkan tanggal lahir aktual ke data perkawinan.
+    if (parents.reproductionId !== null) {
+      await syncReproductionBirth(
+        supabase,
+        parents.reproductionId,
+        input.birthDate,
+      );
     }
 
     revalidatePath("/livestock/births");
@@ -275,32 +400,43 @@ export async function updateBirthRecord(
 
     const input = parseBirthForm(formData);
 
-    const { data: mother, error: motherError } = await supabase
-      .from("livestock")
-      .select("id, sex, species_id")
-      .eq("id", input.motherId)
+    const { data: existingBirth, error: existingBirthError } = await supabase
+      .from("birth_records")
+      .select("reproduction_id")
+      .eq("id", id)
       .single();
 
-    if (motherError || !mother || mother.sex.toLowerCase() !== "female") {
-      throw new Error("Induk tidak valid.");
+    if (existingBirthError || !existingBirth) {
+      throw new Error("Data kelahiran tidak ditemukan.");
     }
 
-    if (input.fatherId !== null) {
-      const { data: father, error: fatherError } = await supabase
-        .from("livestock")
-        .select("id, sex, species_id")
-        .eq("id", input.fatherId)
+    let motherId: number;
+    let fatherId: number | null;
+    const reproductionId = existingBirth.reproduction_id;
+
+    if (reproductionId !== null) {
+      const { data: reproduction, error: reproductionError } = await supabase
+        .from("livestock_reproduction_records")
+        .select("female_livestock_id, male_livestock_id")
+        .eq("id", reproductionId)
         .single();
 
-      if (
-        fatherError ||
-        !father ||
-        father.sex.toLowerCase() !== "male" ||
-        father.species_id !== mother.species_id
-      ) {
-        throw new Error("Pejantan tidak valid.");
+      if (reproductionError || !reproduction) {
+        throw new Error("Data perkawinan tidak ditemukan.");
       }
+
+      motherId = reproduction.female_livestock_id;
+      fatherId = reproduction.male_livestock_id;
+    } else {
+      if (input.motherId === null) {
+        throw new Error("Induk wajib dipilih.");
+      }
+
+      motherId = input.motherId;
+      fatherId = input.fatherId;
     }
+
+    await validateParents(supabase, motherId, fatherId);
 
     // Jumlah anak tidak boleh diubah jika tidak sesuai jumlah relasi anak.
     const { count, error: countError } = await supabase
@@ -321,8 +457,9 @@ export async function updateBirthRecord(
     const { error } = await supabase
       .from("birth_records")
       .update({
-        mother_id: input.motherId,
-        father_id: input.fatherId,
+        mother_id: motherId,
+        father_id: fatherId,
+        reproduction_id: reproductionId,
         birth_date: input.birthDate,
         number_of_offspring: input.offspringCount,
         notes: input.notes,
@@ -333,8 +470,13 @@ export async function updateBirthRecord(
       throw new Error(error.message);
     }
 
+    if (reproductionId !== null) {
+      await syncReproductionBirth(supabase, reproductionId, input.birthDate);
+    }
+
     revalidatePath("/livestock/births");
     revalidatePath("/livestock");
+    revalidatePath("/livestock/reproduction");
 
     return {
       success: true,
@@ -363,6 +505,16 @@ export async function deleteBirthRecord(id: number): Promise<ActionResult> {
       throw new Error("ID catatan kelahiran tidak valid.");
     }
 
+    const { data: existingBirth, error: existingBirthError } = await supabase
+      .from("birth_records")
+      .select("reproduction_id")
+      .eq("id", id)
+      .single();
+
+    if (existingBirthError || !existingBirth) {
+      throw new Error("Data kelahiran tidak ditemukan.");
+    }
+
     const { error: relationError } = await supabase
       .from("birth_offspring")
       .delete()
@@ -381,8 +533,33 @@ export async function deleteBirthRecord(id: number): Promise<ActionResult> {
       throw new Error(error.message);
     }
 
+    if (existingBirth.reproduction_id !== null) {
+      const { data: reproduction, error: reproductionError } = await supabase
+        .from("livestock_reproduction_records")
+        .select("pregnancy_date")
+        .eq("id", existingBirth.reproduction_id)
+        .maybeSingle();
+
+      if (reproductionError) {
+        throw new Error(reproductionError.message);
+      }
+
+      const { error: syncError } = await supabase
+        .from("livestock_reproduction_records")
+        .update({
+          actual_birth_date: null,
+          status: reproduction?.pregnancy_date ? "pregnant" : "ongoing",
+        })
+        .eq("id", existingBirth.reproduction_id);
+
+      if (syncError) {
+        throw new Error(syncError.message);
+      }
+    }
+
     revalidatePath("/livestock/births");
     revalidatePath("/livestock");
+    revalidatePath("/livestock/reproduction");
 
     return {
       success: true,

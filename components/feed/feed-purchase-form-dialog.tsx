@@ -206,7 +206,7 @@ export function FeedPurchaseFormDialog({
               id="fp-supplier"
               name="supplier"
               defaultValue={purchase?.supplier ?? ""}
-              placeholder="Contoh: CV Pakan Sejahtera"
+              placeholder=""
               autoComplete="off"
               disabled={pending}
             />

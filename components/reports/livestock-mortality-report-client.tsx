@@ -11,10 +11,6 @@ import {
   ReportStatePanel,
 } from "@/components/reports/report-ui";
 import { downloadCsv, type CsvColumn } from "@/lib/export/csv";
-import {
-  TableStatePreview,
-  type TableViewState,
-} from "@/components/livestock/table-state-preview";
 import { Select } from "@/components/ui/select";
 import { SummaryCard, SummaryCards } from "@/components/ui/summary-card";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
@@ -54,7 +50,6 @@ export function LivestockMortalityReportClient({
   const [speciesFilter, setSpeciesFilter] = useState("all");
   const [breedFilter, setBreedFilter] = useState("all");
   const [sexFilter, setSexFilter] = useState("all");
-  const [viewState, setViewState] = useState<TableViewState>("data");
 
   const speciesById = new Map(species.map((entry) => [String(entry.id), entry]));
   const animalById = new Map(livestock.map((entry) => [String(entry.id), entry]));
@@ -198,7 +193,6 @@ export function LivestockMortalityReportClient({
             </Select>
           </div>
         </div>
-        <TableStatePreview value={viewState} onChange={setViewState} />
       </ReportFilters>
 
       <SummaryCards>
@@ -216,8 +210,6 @@ export function LivestockMortalityReportClient({
       </SummaryCards>
 
       <ReportStatePanel
-        state={viewState}
-        onRetry={() => setViewState("data")}
         isEmpty={events.length === 0}
         emptyTitle="Belum ada data kematian"
         emptyDescription="Belum ada data kematian pada filter/periode yang dipilih."

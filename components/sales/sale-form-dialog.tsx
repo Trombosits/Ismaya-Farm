@@ -243,7 +243,7 @@ export function SaleFormDialog({
               id="sl-customer"
               name="customer_name"
               defaultValue={sale?.customer_name ?? ""}
-              placeholder="Contoh: Toko Sembako Bu Sari"
+              placeholder=""
               autoComplete="off"
               disabled={pending}
             />

@@ -197,7 +197,7 @@ export function PurchaseFormDialog({
               id="pu-supplier"
               name="supplier"
               defaultValue={purchase?.supplier ?? ""}
-              placeholder="Contoh: CV Pakan Sejahtera"
+              placeholder=""
               autoComplete="off"
               disabled={pending}
             />

@@ -6,10 +6,6 @@ import { Plus } from "lucide-react";
 
 import { FeedPurchaseDetailDialog } from "@/components/feed/feed-purchase-detail-dialog";
 import { FeedPurchaseFormDialog } from "@/components/feed/feed-purchase-form-dialog";
-import {
-  TableStatePreview,
-  type TableViewState,
-} from "@/components/livestock/table-state-preview";
 import { Button } from "@/components/ui/button";
 import { ExportMenu } from "@/components/ui/export-menu";
 import { downloadCsv, type CsvColumn } from "@/lib/export/csv";
@@ -48,7 +44,6 @@ export function FeedPurchasesPageClient({
   const [query, setQuery] = useState("");
   const [supplierFilter, setSupplierFilter] = useState("all");
   const [page, setPage] = useState(1);
-  const [viewState, setViewState] = useState<TableViewState>("data");
   const [addOpen, setAddOpen] = useState(false);
   const [editing, setEditing] = useState<FeedPurchase | null>(null);
   const [deleting, setDeleting] = useState<FeedPurchase | null>(null);
@@ -109,8 +104,6 @@ export function FeedPurchasesPageClient({
   const safePage = Math.min(page, pageCount);
   const rows = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
   const searchEmpty = isFiltered && filtered.length === 0;
-  const panelState =
-    viewState === "data" && purchases.length === 0 ? "empty" : viewState;
 
   const totalSpending = filtered.reduce(
     (sum, purchase) => sum + (purchaseTotals.get(purchase.id) ?? 0),
@@ -254,14 +247,10 @@ export function FeedPurchasesPageClient({
             </Select>
           </div>
         </TableToolbarGroup>
-        <TableToolbarGroup>
-          <TableStatePreview value={viewState} onChange={setViewState} />
-        </TableToolbarGroup>
       </TableToolbar>
 
       <TableStatePanel
-        state={panelState}
-        onRetry={() => setViewState("data")}
+        state={purchases.length === 0 ? "empty" : "data"}
         columns={5}
         searchEmpty={searchEmpty}
         emptyTitle="Belum ada pembelian pakan"

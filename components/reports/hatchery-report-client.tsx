@@ -11,10 +11,6 @@ import {
   ReportStatePanel,
 } from "@/components/reports/report-ui";
 import { downloadCsv, type CsvColumn } from "@/lib/export/csv";
-import {
-  TableStatePreview,
-  type TableViewState,
-} from "@/components/livestock/table-state-preview";
 import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/select";
 import { SummaryCard, SummaryCards } from "@/components/ui/summary-card";
@@ -50,7 +46,6 @@ export function HatcheryReportClient({
   const [period, setPeriod] = useState<ReportPeriod>(DEFAULT_PERIOD);
   const [speciesFilter, setSpeciesFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [viewState, setViewState] = useState<TableViewState>("data");
 
   const range = resolvePeriod(period);
 
@@ -178,7 +173,6 @@ export function HatcheryReportClient({
             </Select>
           </div>
         </div>
-        <TableStatePreview value={viewState} onChange={setViewState} />
       </ReportFilters>
 
       <SummaryCards columns={4}>
@@ -197,8 +191,6 @@ export function HatcheryReportClient({
       </SummaryCards>
 
       <ReportStatePanel
-        state={viewState}
-        onRetry={() => setViewState("data")}
         isEmpty={batches.length === 0}
         emptyTitle="Belum ada batch penetasan"
         emptyDescription="Belum ada batch penetasan pada filter/periode yang dipilih."

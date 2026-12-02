@@ -4,10 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 import { Plus } from "lucide-react";
 
 import { EggCollectionFormDialog } from "@/components/hatchery/egg-collection-form-dialog";
-import {
-  TableStatePreview,
-  type TableViewState,
-} from "@/components/livestock/table-state-preview";
 import { Button } from "@/components/ui/button";
 import { ExportButton } from "@/components/ui/export-button";
 import { type CsvColumn } from "@/lib/export/csv";
@@ -47,7 +43,6 @@ export default function EggCollectionPage() {
   const [query, setQuery] = useState("");
   const [speciesFilter, setSpeciesFilter] = useState("all");
   const [page, setPage] = useState(1);
-  const [viewState, setViewState] = useState<TableViewState>("data");
 
   const [addOpen, setAddOpen] = useState(false);
   const [editing, setEditing] = useState<EggCollectionRecord | null>(null);
@@ -208,12 +203,12 @@ export default function EggCollectionPage() {
         }
       />
 
-      {(loadError || deleteError) && (
+      {deleteError && (
         <div
           role="alert"
           className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600"
         >
-          {loadError || deleteError}
+          {deleteError}
         </div>
       )}
 
@@ -264,13 +259,18 @@ export default function EggCollectionPage() {
           </div>
         </TableToolbarGroup>
 
-        <TableToolbarGroup>
-          <TableStatePreview value={viewState} onChange={setViewState} />
-        </TableToolbarGroup>
       </TableToolbar>
 
       <TableStatePanel
-        state={loading ? "loading" : loadError ? "error" : viewState}
+        state={
+        loading
+          ? "loading"
+          : loadError
+            ? "error"
+            : records.length === 0
+              ? "empty"
+              : "data"
+      }
         onRetry={loadRecords}
         columns={5}
         searchEmpty={searchEmpty}

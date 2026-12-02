@@ -5,18 +5,15 @@ import { ChevronRight, Download, Printer } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Select } from "@/components/ui/select";
-import { TableSkeleton } from "@/components/ui/table-skeleton";
 import { cn } from "@/lib/cn";
 import {
   PERIOD_LABEL,
   type PeriodPreset,
   type ReportPeriod,
 } from "@/lib/reports";
-import type { TableViewState } from "@/lib/view-state";
 
 export function ExportPrintActions({ onExport }: { onExport?: () => void }) {
   return (
@@ -173,27 +170,17 @@ export function ReportSection({
 }
 
 export function ReportStatePanel({
-  state,
-  onRetry,
   isEmpty,
   emptyTitle,
   emptyDescription,
   children,
 }: {
-  state: TableViewState;
-  onRetry: () => void;
   isEmpty: boolean;
   emptyTitle: string;
   emptyDescription: string;
   children: React.ReactNode;
 }) {
-  if (state === "loading") {
-    return <TableSkeleton rows={7} columns={6} />;
-  }
-  if (state === "error") {
-    return <ErrorState onRetry={onRetry} />;
-  }
-  if (state === "empty" || isEmpty) {
+  if (isEmpty) {
     return (
       <EmptyState title={emptyTitle} description={emptyDescription} />
     );

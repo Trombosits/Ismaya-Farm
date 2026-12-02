@@ -22,9 +22,6 @@ function parseReproductionForm(formData: FormData) {
   const expectedBirthDate =
     String(formData.get("expected_birth_date") ?? "").trim() || null;
 
-  const actualBirthDate =
-    String(formData.get("actual_birth_date") ?? "").trim() || null;
-
   const status = String(formData.get("status") ?? "").trim() || "ongoing";
 
   const notes = String(formData.get("notes") ?? "").trim() || null;
@@ -43,7 +40,6 @@ function parseReproductionForm(formData: FormData) {
     mating_date: matingDate,
     pregnancy_date: pregnancyDate,
     expected_birth_date: expectedBirthDate,
-    actual_birth_date: actualBirthDate,
     status,
     notes,
   };
@@ -57,7 +53,7 @@ async function validateReproductionLivestock(
 
   const { data: female, error: femaleError } = await supabase
     .from("livestock")
-    .select("id, sex")
+    .select("id, sex, species_id")
     .eq("id", femaleId)
     .single();
 
@@ -65,15 +61,39 @@ async function validateReproductionLivestock(
     throw new Error("Ternak betina yang dipilih tidak valid.");
   }
 
+  const { data: species, error: speciesError } = await supabase
+    .from("livestock_species")
+    .select("id, reproduction_types")
+    .eq("id", female.species_id)
+    .single();
+
+  if (
+    speciesError ||
+    !species ||
+    species.reproduction_types !== "GIVE_BIRTH"
+  ) {
+    throw new Error(
+      "Perkawinan hanya untuk jenis ternak dengan cara reproduksi melahirkan.",
+    );
+  }
+
   if (maleId !== null) {
+    if (maleId === femaleId) {
+      throw new Error("Ternak betina dan jantan tidak boleh sama.");
+    }
+
     const { data: male, error: maleError } = await supabase
       .from("livestock")
-      .select("id, sex")
+      .select("id, sex, species_id")
       .eq("id", maleId)
       .single();
 
     if (maleError || !male || male.sex.toLowerCase() !== "male") {
       throw new Error("Ternak jantan yang dipilih tidak valid.");
+    }
+
+    if (male.species_id !== female.species_id) {
+      throw new Error("Jenis ternak betina dan jantan harus sama.");
     }
   }
 }
@@ -134,6 +154,37 @@ export async function updateReproductionRecord(
       input.male_livestock_id,
     );
 
+    const { data: linkedBirth, error: linkedBirthError } = await supabase
+      .from("birth_records")
+      .select("id")
+      .eq("reproduction_id", id)
+      .maybeSingle();
+
+    if (linkedBirthError) {
+      throw new Error(linkedBirthError.message);
+    }
+
+    if (linkedBirth) {
+      const { data: current, error: currentError } = await supabase
+        .from("livestock_reproduction_records")
+        .select("female_livestock_id, male_livestock_id")
+        .eq("id", id)
+        .single();
+
+      if (currentError || !current) {
+        throw new Error("Data perkawinan tidak ditemukan.");
+      }
+
+      if (
+        current.female_livestock_id !== input.female_livestock_id ||
+        current.male_livestock_id !== input.male_livestock_id
+      ) {
+        throw new Error(
+          "Data perkawinan sudah memiliki kelahiran. Induk betina dan jantan tidak dapat diubah.",
+        );
+      }
+    }
+
     const { error } = await supabase
       .from("livestock_reproduction_records")
       .update(input)
@@ -168,6 +219,22 @@ export async function deleteReproductionRecord(
   try {
     if (!Number.isInteger(id) || id <= 0) {
       throw new Error("ID data reproduksi tidak valid.");
+    }
+
+    const { data: linkedBirth, error: linkedBirthError } = await supabase
+      .from("birth_records")
+      .select("id")
+      .eq("reproduction_id", id)
+      .maybeSingle();
+
+    if (linkedBirthError) {
+      throw new Error(linkedBirthError.message);
+    }
+
+    if (linkedBirth) {
+      throw new Error(
+        "Data perkawinan sudah memiliki kelahiran. Hapus data kelahiran terlebih dahulu.",
+      );
     }
 
     const { error } = await supabase

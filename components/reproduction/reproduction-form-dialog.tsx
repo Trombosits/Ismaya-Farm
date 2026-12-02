@@ -13,21 +13,18 @@ import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { FormSection } from "@/components/ui/form-section";
 import { Input } from "@/components/ui/input";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 
 import {
   REPRODUCTION_STATUS_LABEL,
   type LivestockReproductionRecord,
+  type ReproductionLivestockOption,
   type ReproductionStatus,
 } from "@/lib/reproduction";
 
-export interface ReproductionLivestockOption {
-  id: number;
-  tag_code: string;
-  sex: string;
-  breed_name: string;
-}
+export type { ReproductionLivestockOption };
 
 interface ReproductionFormDialogProps {
   open: boolean;
@@ -51,14 +48,28 @@ export function ReproductionFormDialog({
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [femaleId, setFemaleId] = useState(
+    record?.female_livestock_id ?? "",
+  );
+  const [maleId, setMaleId] = useState(record?.male_livestock_id ?? "");
 
-  const females = livestockOptions.filter(
-    (animal) => animal.sex.toLowerCase() === "female",
+  const reproductive = livestockOptions.filter(
+    (animal) => animal.reproduction_type === "GIVE_BIRTH",
   );
 
-  const males = livestockOptions.filter(
-    (animal) => animal.sex.toLowerCase() === "male",
-  );
+  const toOption = (animal: ReproductionLivestockOption) => ({
+    value: String(animal.id),
+    label: `${animal.tag_code} — ${animal.breed_name}`,
+    keywords: `${animal.tag_code} ${animal.breed_name} ${animal.species_name}`,
+  });
+
+  const femaleOptions = reproductive
+    .filter((animal) => animal.sex.toLowerCase() === "female")
+    .map(toOption);
+
+  const maleOptions = reproductive
+    .filter((animal) => animal.sex.toLowerCase() === "male")
+    .map(toOption);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -133,41 +144,31 @@ export function ReproductionFormDialog({
 
         <FormSection title="Data Perkawinan">
           <Field label="Betina" htmlFor="rp-female" required>
-            <Select
+            <SearchableSelect
               id="rp-female"
               name="female_livestock_id"
-              defaultValue={record?.female_livestock_id ?? ""}
-              required
-            >
-              <option value="" disabled>
-                Pilih ternak betina
-              </option>
-
-              {females.map((animal) => (
-                <option key={animal.id} value={animal.id}>
-                  {animal.tag_code} — {animal.breed_name}
-                </option>
-              ))}
-            </Select>
+              value={femaleId}
+              onValueChange={setFemaleId}
+              options={femaleOptions}
+              placeholder="Pilih ternak betina"
+              searchPlaceholder="Cari nama atau tag code…"
+              aria-label="Betina"
+              disabled={loading}
+            />
           </Field>
 
           <Field label="Jantan" htmlFor="rp-male" required>
-            <Select
+            <SearchableSelect
               id="rp-male"
               name="male_livestock_id"
-              defaultValue={record?.male_livestock_id ?? ""}
-              required
-            >
-              <option value="" disabled>
-                Pilih ternak jantan
-              </option>
-
-              {males.map((animal) => (
-                <option key={animal.id} value={animal.id}>
-                  {animal.tag_code} — {animal.breed_name}
-                </option>
-              ))}
-            </Select>
+              value={maleId}
+              onValueChange={setMaleId}
+              options={maleOptions}
+              placeholder="Pilih ternak jantan"
+              searchPlaceholder="Cari nama atau tag code…"
+              aria-label="Jantan"
+              disabled={loading}
+            />
           </Field>
 
           <Field label="Tanggal Kawin" htmlFor="rp-mating" required>
@@ -215,16 +216,12 @@ export function ReproductionFormDialog({
               defaultValue={record?.expected_birth_date ?? ""}
             />
           </Field>
-
-          <Field label="Tanggal Lahir Aktual" htmlFor="rp-actual">
-            <Input
-              id="rp-actual"
-              name="actual_birth_date"
-              type="date"
-              defaultValue={record?.actual_birth_date ?? ""}
-            />
-          </Field>
         </FormSection>
+
+        <p className="text-xs text-muted">
+          Tanggal lahir aktual akan terisi otomatis saat data kelahiran
+          ditambahkan.
+        </p>
 
         <fieldset className="flex min-w-0 flex-col gap-3">
           <legend className="text-[11px] font-semibold tracking-wider text-subtle uppercase">

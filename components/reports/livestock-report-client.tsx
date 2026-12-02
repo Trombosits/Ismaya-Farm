@@ -11,10 +11,6 @@ import {
   ReportStatePanel,
 } from "@/components/reports/report-ui";
 import { downloadCsv, type CsvColumn } from "@/lib/export/csv";
-import {
-  TableStatePreview,
-  type TableViewState,
-} from "@/components/livestock/table-state-preview";
 import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/select";
 import { SummaryCard, SummaryCards } from "@/components/ui/summary-card";
@@ -60,7 +56,6 @@ export function LivestockReportClient({ livestock, species, breeds }: Props) {
   const [sexFilter, setSexFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [acquisitionFilter, setAcquisitionFilter] = useState("all");
-  const [viewState, setViewState] = useState<TableViewState>("data");
 
   const speciesById = new Map(species.map((entry) => [String(entry.id), entry]));
   const breedById = new Map(breeds.map((entry) => [String(entry.id), entry]));
@@ -214,7 +209,6 @@ export function LivestockReportClient({ livestock, species, breeds }: Props) {
             </Select>
           </div>
         </div>
-        <TableStatePreview value={viewState} onChange={setViewState} />
       </ReportFilters>
 
       <SummaryCards columns={4}>
@@ -229,8 +223,6 @@ export function LivestockReportClient({ livestock, species, breeds }: Props) {
       </SummaryCards>
 
       <ReportStatePanel
-        state={viewState}
-        onRetry={() => setViewState("data")}
         isEmpty={rows.length === 0}
         emptyTitle="Belum ada data ternak"
         emptyDescription="Belum ada data ternak pada filter/periode yang dipilih."

@@ -13,11 +13,8 @@ import {
 import {
   BirthFormDialog,
   type BirthLivestockOption,
+  type BirthReproductionOption,
 } from "@/components/reproduction/birth-form-dialog";
-import {
-  TableStatePreview,
-  type TableViewState,
-} from "@/components/livestock/table-state-preview";
 import { Button } from "@/components/ui/button";
 import { ExportMenu } from "@/components/ui/export-menu";
 import { downloadCsv, type CsvColumn } from "@/lib/export/csv";
@@ -47,17 +44,20 @@ export interface BirthPageRecord {
 interface BirthsClientProps {
   records: BirthPageRecord[];
   livestockOptions: BirthLivestockOption[];
+  reproductionOptions: BirthReproductionOption[];
+  linkedReproductionIds: number[];
 }
 
 export default function BirthsClient({
   records,
   livestockOptions,
+  reproductionOptions,
+  linkedReproductionIds,
 }: BirthsClientProps) {
   const router = useRouter();
 
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
-  const [viewState, setViewState] = useState<TableViewState>("data");
   const [addOpen, setAddOpen] = useState(false);
   const [editing, setEditing] = useState<BirthRecord | null>(null);
   const [deleting, setDeleting] = useState<BirthRecord | null>(null);
@@ -67,7 +67,7 @@ export default function BirthsClient({
   const normalized = query.trim().toLowerCase();
 
   const filtered = useMemo(() => {
-    return records.filter(({ record, mother, father }) => {
+    return records.filter(({ mother, father }) => {
       if (!normalized) return true;
 
       return (
@@ -214,14 +214,10 @@ export default function BirthsClient({
           />
         </TableToolbarGroup>
 
-        <TableToolbarGroup>
-          <TableStatePreview value={viewState} onChange={setViewState} />
-        </TableToolbarGroup>
       </TableToolbar>
 
       <TableStatePanel
-        state={viewState}
-        onRetry={() => setViewState("data")}
+        state={records.length === 0 ? "empty" : "data"}
         columns={5}
         searchEmpty={searchEmpty}
         emptyTitle="Belum ada data kelahiran"
@@ -300,6 +296,8 @@ export default function BirthsClient({
           mode="create"
           onClose={() => setAddOpen(false)}
           livestockOptions={livestockOptions}
+          reproductionOptions={reproductionOptions}
+          linkedReproductionIds={linkedReproductionIds}
         />
       ) : null}
 
@@ -310,6 +308,8 @@ export default function BirthsClient({
           record={editing}
           onClose={() => setEditing(null)}
           livestockOptions={livestockOptions}
+          reproductionOptions={reproductionOptions}
+          linkedReproductionIds={linkedReproductionIds}
         />
       ) : null}
 

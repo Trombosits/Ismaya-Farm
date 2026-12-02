@@ -4,10 +4,6 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 
-import {
-  TableStatePreview,
-  type TableViewState,
-} from "@/components/livestock/table-state-preview";
 import { PurchaseFormDialog } from "@/components/purchases/purchase-form-dialog";
 import { Button } from "@/components/ui/button";
 import { ExportMenu } from "@/components/ui/export-menu";
@@ -49,7 +45,6 @@ export function PurchasesPageClient({
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [page, setPage] = useState(1);
-  const [viewState, setViewState] = useState<TableViewState>("data");
   const [addOpen, setAddOpen] = useState(false);
   const [editing, setEditing] = useState<Purchase | null>(null);
   const [deleting, setDeleting] = useState<Purchase | null>(null);
@@ -118,8 +113,6 @@ export function PurchasesPageClient({
   const safePage = Math.min(page, pageCount);
   const rows = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
   const searchEmpty = isFiltered && filtered.length === 0;
-  const panelState =
-    viewState === "data" && purchases.length === 0 ? "empty" : viewState;
 
   const totalSpending = filtered.reduce(
     (sum, purchase) => sum + purchase.total_amount,
@@ -306,14 +299,10 @@ export function PurchasesPageClient({
             </div>
           </div>
         </TableToolbarGroup>
-        <TableToolbarGroup>
-          <TableStatePreview value={viewState} onChange={setViewState} />
-        </TableToolbarGroup>
       </TableToolbar>
 
       <TableStatePanel
-        state={panelState}
-        onRetry={() => setViewState("data")}
+        state={purchases.length === 0 ? "empty" : "data"}
         columns={5}
         searchEmpty={searchEmpty}
         emptyTitle="Belum ada data pembelian"

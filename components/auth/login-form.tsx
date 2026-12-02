@@ -99,7 +99,7 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
               name="email"
               type="email"
               autoComplete="email"
-              placeholder="nama@ismaya.farm"
+              placeholder=""
               value={email}
               disabled={pending}
               onChange={(event) => {
@@ -133,7 +133,7 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
               name="password"
               type="password"
               autoComplete="current-password"
-              placeholder="••••••••"
+              placeholder=""
               value={password}
               disabled={pending}
               onChange={(event) => {

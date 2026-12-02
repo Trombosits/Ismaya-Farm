@@ -11,10 +11,6 @@ import {
   ReportStatePanel,
 } from "@/components/reports/report-ui";
 import { downloadCsv, type CsvColumn } from "@/lib/export/csv";
-import {
-  TableStatePreview,
-  type TableViewState,
-} from "@/components/livestock/table-state-preview";
 import { Select } from "@/components/ui/select";
 import { SummaryCard, SummaryCards } from "@/components/ui/summary-card";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
@@ -46,7 +42,6 @@ export function BirthsReportClient({
 }: Props) {
   const [period, setPeriod] = useState<ReportPeriod>(DEFAULT_PERIOD);
   const [speciesFilter, setSpeciesFilter] = useState("all");
-  const [viewState, setViewState] = useState<TableViewState>("data");
 
   const animalById = new Map(livestock.map((entry) => [String(entry.id), entry]));
   const range = resolvePeriod(period);
@@ -126,7 +121,6 @@ export function BirthsReportClient({
             ))}
           </Select>
         </div>
-        <TableStatePreview value={viewState} onChange={setViewState} />
       </ReportFilters>
 
       <SummaryCards>
@@ -139,8 +133,6 @@ export function BirthsReportClient({
       </SummaryCards>
 
       <ReportStatePanel
-        state={viewState}
-        onRetry={() => setViewState("data")}
         isEmpty={records.length === 0}
         emptyTitle="Belum ada data kelahiran"
         emptyDescription="Belum ada data kelahiran pada filter/periode yang dipilih."

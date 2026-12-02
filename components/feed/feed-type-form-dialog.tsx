@@ -107,7 +107,7 @@ export function FeedTypeFormDialog({
               id="ft-name"
               name="name"
               defaultValue={feedType?.name ?? ""}
-              placeholder="Contoh: Konsentrat Sapi"
+              placeholder="Contoh: Konsentrat Ayam"
               autoComplete="off"
               disabled={pending}
             />

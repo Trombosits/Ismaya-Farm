@@ -14,10 +14,6 @@ import {
   ReportStatePanel,
 } from "@/components/reports/report-ui";
 import { downloadCsv, type CsvColumn } from "@/lib/export/csv";
-import {
-  TableStatePreview,
-  type TableViewState,
-} from "@/components/livestock/table-state-preview";
 import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/select";
 import { SummaryCard, SummaryCards } from "@/components/ui/summary-card";
@@ -61,7 +57,6 @@ export function FeedStockReportClient({
   const [feedFilter, setFeedFilter] = useState("all");
   const [typeFilter, setTypeFilter] = useState("all");
   const [refFilter, setRefFilter] = useState("all");
-  const [viewState, setViewState] = useState<TableViewState>("data");
 
   const range = resolvePeriod(period);
 
@@ -205,7 +200,6 @@ export function FeedStockReportClient({
             </Select>
           </div>
         </div>
-        <TableStatePreview value={viewState} onChange={setViewState} />
       </ReportFilters>
 
       <SummaryCards>
@@ -219,8 +213,6 @@ export function FeedStockReportClient({
       </SummaryCards>
 
       <ReportStatePanel
-        state={viewState}
-        onRetry={() => setViewState("data")}
         isEmpty={records.length === 0}
         emptyTitle="Belum ada pergerakan stok"
         emptyDescription="Belum ada transaksi stok pada filter/periode yang dipilih."

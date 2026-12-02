@@ -5,17 +5,12 @@ import Link from "next/link";
 import { Plus, SearchX } from "lucide-react";
 
 import { HealthFormDialog } from "@/components/livestock/health-form-dialog";
-import {
-  TableStatePreview,
-  type TableViewState,
-} from "@/components/livestock/table-state-preview";
 import { Button } from "@/components/ui/button";
 import { ExportButton } from "@/components/ui/export-button";
 import { type CsvColumn } from "@/lib/export/csv";
 import { DataSectionHeading } from "@/components/ui/data-section-heading";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
@@ -24,7 +19,6 @@ import { SummaryCard, SummaryCards } from "@/components/ui/summary-card";
 import { SearchInput } from "@/components/ui/search-input";
 import { Select } from "@/components/ui/select";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
-import { TableSkeleton } from "@/components/ui/table-skeleton";
 import { TableToolbar, TableToolbarGroup } from "@/components/ui/table-toolbar";
 
 import { deleteHealthRecord } from "@/lib/actions/health"; 
@@ -59,7 +53,6 @@ export default function HealthClient({
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [page, setPage] = useState(1);
-  const [viewState, setViewState] = useState<TableViewState>("data");
   const [addOpen, setAddOpen] = useState(false);
   const [editing, setEditing] = useState<LivestockHealthRecord | null>(null);
   const [deleting, setDeleting] = useState<LivestockHealthRecord | null>(null);
@@ -276,16 +269,9 @@ export default function HealthClient({
             </div>
           </div>
         </TableToolbarGroup>
-        <TableToolbarGroup>
-          <TableStatePreview value={viewState} onChange={setViewState} />
-        </TableToolbarGroup>
       </TableToolbar>
 
-      {viewState === "loading" ? (
-        <TableSkeleton rows={8} columns={5} />
-      ) : viewState === "error" ? (
-        <ErrorState onRetry={() => setViewState("data")} />
-      ) : viewState === "empty" ? (
+      {filtered.length === 0 && !isSearchEmpty ? (
         <EmptyState
           title="Belum ada riwayat kesehatan"
           description="Belum ada catatan kesehatan ternak yang tersedia."
@@ -361,7 +347,7 @@ export default function HealthClient({
         </Table>
       )}
 
-      {viewState === "data" && !isSearchEmpty ? (
+      {!isSearchEmpty && filtered.length > 0 ? (
         <Pagination
           page={safePage}
           pageCount={pageCount}

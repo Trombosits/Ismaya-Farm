@@ -20,6 +20,7 @@ export type Database = {
           id: number
           livestock_id: number
         }
+        ComputedFields: never
         Insert: {
           birth_record_id: number
           id?: number
@@ -56,7 +57,9 @@ export type Database = {
           mother_id: number
           notes: string | null
           number_of_offspring: number
+          reproduction_id: number | null
         }
+        ComputedFields: never
         Insert: {
           birth_date: string
           created_at?: string
@@ -65,6 +68,7 @@ export type Database = {
           mother_id: number
           notes?: string | null
           number_of_offspring?: number
+          reproduction_id?: number | null
         }
         Update: {
           birth_date?: string
@@ -74,8 +78,16 @@ export type Database = {
           mother_id?: number
           notes?: string | null
           number_of_offspring?: number
+          reproduction_id?: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "birth_records_reproduction_id_fkey"
+            columns: ["reproduction_id"]
+            isOneToOne: false
+            referencedRelation: "livestock_reproduction_records"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "fk_birth_records_father"
             columns: ["father_id"]
@@ -101,6 +113,7 @@ export type Database = {
           quantity: number
           species_id: number
         }
+        ComputedFields: never
         Insert: {
           collection_date: string
           created_at?: string
@@ -140,6 +153,7 @@ export type Database = {
           transaction_type: string
           unit_price: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           feed_type_id: number
@@ -183,6 +197,7 @@ export type Database = {
           purchase_date: string
           supplier: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: number
@@ -210,6 +225,7 @@ export type Database = {
           subtotal: number
           unit_price: number
         }
+        ComputedFields: never
         Insert: {
           feed_type_id: number
           id?: number
@@ -253,6 +269,7 @@ export type Database = {
           unit: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: number
@@ -286,6 +303,7 @@ export type Database = {
           status: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           batch_code?: string | null
           created_at?: string
@@ -332,6 +350,7 @@ export type Database = {
           infertile_count: number
           notes: string | null
         }
+        ComputedFields: never
         Insert: {
           age_days?: number | null
           batch_id: number
@@ -375,6 +394,7 @@ export type Database = {
           notes: string | null
           survival_count: number
         }
+        ComputedFields: never
         Insert: {
           batch_id: number
           created_at?: string
@@ -422,6 +442,7 @@ export type Database = {
           tag_code: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           acquisition_date?: string | null
           acquisition_type?: string | null
@@ -492,6 +513,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           acquisition_date?: string | null
           acquisition_type?: string | null
@@ -538,6 +560,7 @@ export type Database = {
           transaction_date: string
           transaction_type: string
         }
+        ComputedFields: never
         Insert: {
           batch_id: number
           created_at?: string
@@ -575,6 +598,7 @@ export type Database = {
           species_id: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code?: string | null
           created_at?: string
@@ -611,6 +635,7 @@ export type Database = {
           notes: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cause?: string | null
           created_at?: string
@@ -650,6 +675,7 @@ export type Database = {
           record_date: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           condition?: string | null
           created_at?: string
@@ -694,6 +720,7 @@ export type Database = {
           status: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           actual_birth_date?: string | null
           created_at?: string
@@ -748,6 +775,7 @@ export type Database = {
             | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -778,6 +806,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: number
@@ -806,6 +835,7 @@ export type Database = {
           unit: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category_id: number
           created_at?: string
@@ -846,6 +876,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: number
@@ -872,6 +903,7 @@ export type Database = {
           unit: string
           unit_price: number
         }
+        ComputedFields: never
         Insert: {
           id?: number
           item_name: string
@@ -910,6 +942,7 @@ export type Database = {
           supplier: string
           total_amount: number
         }
+        ComputedFields: never
         Insert: {
           category_id: number
           created_at?: string
@@ -947,6 +980,7 @@ export type Database = {
           subtotal: number
           unit_price: number
         }
+        ComputedFields: never
         Insert: {
           id?: number
           product_id: number
@@ -986,6 +1020,7 @@ export type Database = {
           livestock_id: number
           sale_item_id: number
         }
+        ComputedFields: never
         Insert: {
           id?: number
           livestock_id: number
@@ -1024,6 +1059,7 @@ export type Database = {
           sale_date: string
           total_amount: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           customer_name?: string | null
@@ -1057,6 +1093,7 @@ export type Database = {
           phone: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           created_at?: string
@@ -1090,6 +1127,7 @@ export type Database = {
           role: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -1117,7 +1155,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      import_feed_types: { Args: { rows: Json }; Returns: Json }
+      import_livestock: { Args: { rows: Json }; Returns: Json }
+      import_livestock_batches: { Args: { rows: Json }; Returns: Json }
+      import_livestock_breeds: { Args: { rows: Json }; Returns: Json }
+      import_livestock_species: { Args: { rows: Json }; Returns: Json }
+      import_product_categories: { Args: { rows: Json }; Returns: Json }
+      import_products: { Args: { rows: Json }; Returns: Json }
+      import_purchase_categories: { Args: { rows: Json }; Returns: Json }
     }
     Enums: {
       reproduction_type_enum: "LAY_EGG" | "GIVE_BIRTH"

@@ -11,10 +11,6 @@ import {
   ReportStatePanel,
 } from "@/components/reports/report-ui";
 import { downloadCsv, type CsvColumn } from "@/lib/export/csv";
-import {
-  TableStatePreview,
-  type TableViewState,
-} from "@/components/livestock/table-state-preview";
 import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/select";
 import { SummaryCard, SummaryCards } from "@/components/ui/summary-card";
@@ -56,7 +52,6 @@ export function FeedUsageReportClient({
   const [period, setPeriod] = useState<ReportPeriod>(DEFAULT_PERIOD);
   const [feedFilter, setFeedFilter] = useState("all");
   const [typeFilter, setTypeFilter] = useState("all");
-  const [viewState, setViewState] = useState<TableViewState>("data");
 
   const range = resolvePeriod(period);
   const selectedFeed =
@@ -166,7 +161,6 @@ export function FeedUsageReportClient({
             </Select>
           </div>
         </div>
-        <TableStatePreview value={viewState} onChange={setViewState} />
       </ReportFilters>
 
       <SummaryCards>
@@ -189,8 +183,6 @@ export function FeedUsageReportClient({
       </SummaryCards>
 
       <ReportStatePanel
-        state={viewState}
-        onRetry={() => setViewState("data")}
         isEmpty={records.length === 0}
         emptyTitle="Belum ada penggunaan pakan"
         emptyDescription="Belum ada transaksi penggunaan pada filter/periode yang dipilih."

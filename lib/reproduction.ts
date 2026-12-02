@@ -4,7 +4,19 @@
  * and `birth_offspring` tables. No persistence layer exists.
  */
 
+import type { ReproductionType } from "./livestock";
+
 export type ReproductionStatus = "ongoing" | "pregnant" | "born" | "failed";
+
+export interface ReproductionLivestockOption {
+  id: number;
+  tag_code: string;
+  sex: string;
+  breed_name: string;
+  species_id: number;
+  species_name: string;
+  reproduction_type: ReproductionType | null;
+}
 
 export interface LivestockReproductionRecord {
   id: string;
@@ -148,6 +160,7 @@ export interface BirthRecord {
   id: string;
   mother_id: string;
   father_id: string | null;
+  reproduction_id: string | null;
   birth_date: string;
   number_of_offspring: number;
   notes: string;
@@ -165,6 +178,7 @@ export const birthRecords: BirthRecord[] = [
     id: "bt-01",
     mother_id: "lv-05",
     father_id: "lv-04",
+    reproduction_id: null,
     birth_date: "2026-03-05",
     number_of_offspring: 2,
     notes: "Kelahiran kembar.",
@@ -174,6 +188,7 @@ export const birthRecords: BirthRecord[] = [
     id: "bt-02",
     mother_id: "lv-01",
     father_id: "lv-02",
+    reproduction_id: null,
     birth_date: "2026-05-20",
     number_of_offspring: 1,
     notes: "",
@@ -183,6 +198,7 @@ export const birthRecords: BirthRecord[] = [
     id: "bt-03",
     mother_id: "lv-07",
     father_id: "lv-06",
+    reproduction_id: null,
     birth_date: "2026-06-10",
     number_of_offspring: 1,
     notes: "",
@@ -192,6 +208,7 @@ export const birthRecords: BirthRecord[] = [
     id: "bt-04",
     mother_id: "lv-10",
     father_id: "lv-09",
+    reproduction_id: null,
     birth_date: "2026-04-15",
     number_of_offspring: 1,
     notes: "",
@@ -201,6 +218,7 @@ export const birthRecords: BirthRecord[] = [
     id: "bt-05",
     mother_id: "lv-13",
     father_id: null,
+    reproduction_id: null,
     birth_date: "2025-12-10",
     number_of_offspring: 1,
     notes: "Induk jantan tidak tercatat.",

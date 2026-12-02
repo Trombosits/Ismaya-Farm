@@ -4,10 +4,6 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 
-import {
-  TableStatePreview,
-  type TableViewState,
-} from "@/components/livestock/table-state-preview";
 import { ImportButton } from "@/components/import/import-button";
 import { ProductFormDialog } from "@/components/products/product-form-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -50,7 +46,6 @@ export function ProductsPageClient({
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(1);
-  const [viewState, setViewState] = useState<TableViewState>("data");
   const [addOpen, setAddOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
   const [deleting, setDeleting] = useState<Product | null>(null);
@@ -102,8 +97,6 @@ export function ProductsPageClient({
   const searchEmpty = isFiltered && filtered.length === 0;
 
   const activeCount = filtered.filter((product) => product.is_active).length;
-  const panelState =
-    viewState === "data" && products.length === 0 ? "empty" : viewState;
 
   function handleDelete() {
     if (!deleting) return;
@@ -232,14 +225,10 @@ export function ProductsPageClient({
             </div>
           </div>
         </TableToolbarGroup>
-        <TableToolbarGroup>
-          <TableStatePreview value={viewState} onChange={setViewState} />
-        </TableToolbarGroup>
       </TableToolbar>
 
       <TableStatePanel
-        state={panelState}
-        onRetry={() => setViewState("data")}
+        state={products.length === 0 ? "empty" : "data"}
         columns={7}
         searchEmpty={searchEmpty}
         emptyTitle="Belum ada produk"

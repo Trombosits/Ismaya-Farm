@@ -11,10 +11,6 @@ import {
   ReportStatePanel,
 } from "@/components/reports/report-ui";
 import { downloadCsv, type CsvColumn } from "@/lib/export/csv";
-import {
-  TableStatePreview,
-  type TableViewState,
-} from "@/components/livestock/table-state-preview";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Select } from "@/components/ui/select";
 import { SummaryCard, SummaryCards } from "@/components/ui/summary-card";
@@ -53,7 +49,6 @@ export function HealthReportClient({
   const [breedFilter, setBreedFilter] = useState("all");
   const [conditionFilter, setConditionFilter] = useState("all");
   const [diagnosisFilter, setDiagnosisFilter] = useState("all");
-  const [viewState, setViewState] = useState<TableViewState>("data");
 
   const speciesById = new Map(species.map((entry) => [String(entry.id), entry]));
   const breedById = new Map(breeds.map((entry) => [String(entry.id), entry]));
@@ -207,7 +202,6 @@ export function HealthReportClient({
             </Select>
           </div>
         </div>
-        <TableStatePreview value={viewState} onChange={setViewState} />
       </ReportFilters>
 
       <SummaryCards>
@@ -225,8 +219,6 @@ export function HealthReportClient({
       </SummaryCards>
 
       <ReportStatePanel
-        state={viewState}
-        onRetry={() => setViewState("data")}
         isEmpty={records.length === 0}
         emptyTitle="Belum ada catatan kesehatan"
         emptyDescription="Belum ada catatan kesehatan pada filter/periode yang dipilih."
